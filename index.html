@@ -86,7 +86,7 @@
       <option value="cv">Mã ở trên, chữ ở dưới</option>
     </select>
     <label>Vị trí dọc chữ dọc: <span id="sideYV">45</span>%</label>
-    <input type="range" id="sideY" min="10" max="90" value="45">
+    <input type="range" id="sideY" min="10" max="90" step="0.1" value="45">
     <div class="hint" id="sideHint"></div>
   </fieldset>
 
@@ -164,7 +164,7 @@ function loadImage(file){
   fileName = file.name.replace(/\.[^.]+$/,'');
   const url = URL.createObjectURL(file);
   const im = new Image();
-  im.onload = () => { img = im; if(window.__autoSideY){ $('sideY').value = (im.naturalHeight > im.naturalWidth) ? 43.6 : 42; $('sideYV').textContent = $('sideY').value; } draw(); URL.revokeObjectURL(url); };
+  im.onload = () => { img = im; if(window.__autoSideY){ $('sideY').value = (im.naturalHeight > im.naturalWidth) ? 43.7 : 42; $('sideYV').textContent = $('sideY').value; } draw(); URL.revokeObjectURL(url); };
   im.src = url;
 }
 
@@ -272,21 +272,23 @@ function draw(){
     $('sideHint').textContent = 'Đang dùng: ' + (dir === 'up' ? 'đọc từ dưới lên' : 'đọc từ trên xuống');
     if(seq.length){
       setShadow();
-      const fs = 32*s, gapS = 14*s, iconW = 26*s;
+      const fs = 32*s, iconW = 22*s;
+      const lsOf = it => (it.mono ? 2.8 : it.icon ? 0 : 1.5) * s;
+      const gapOf = (a, b) => ((a.icon || b.icon) ? 10 : 16) * s;
       const fontOf = it => it.mono ? font(400, fs*MONO_FONTS[$('codeFont').value].k, MONO_FONTS[$('codeFont').value].fam) : font(300, fs*1.05, COND_FONT);
       let total = 0;
-      seq.forEach(it => { if(it.icon) it.w = iconW; else { ctx.font = fontOf(it); it.w = ctx.measureText(it.t).width; } total += it.w; });
-      total += gapS * (seq.length - 1);
+      seq.forEach(it => { if(it.icon) it.w = iconW; else { ctx.font = fontOf(it); ctx.letterSpacing = lsOf(it) + 'px'; it.w = ctx.measureText(it.t).width; ctx.letterSpacing = '0px'; } total += it.w; });
+      for(let i = 1; i < seq.length; i++) total += gapOf(seq[i-1], seq[i]);
       ctx.save();
-      const edge = 14*s, th = 24*s;
+      const edge = 9.5*s, th = 24*s;
       ctx.translate(dir === 'up' ? W - edge : W - edge - th, H * $('sideY').value / 100);
       ctx.rotate(dir === 'up' ? -Math.PI/2 : Math.PI/2);
       ctx.textAlign = 'left';
       ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.strokeStyle = 'rgba(255,255,255,.9)';
       let x = -total/2;
-      seq.forEach(it => {
+      seq.forEach((it, i) => {
         if(it.icon){
-          const cx = x + iconW/2, cy = -11*s, r = 11*s;
+          const cx = x + iconW/2, cy = -9.2*s, r = 9.2*s;
           ctx.lineWidth = 2*s; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
           // khiên có dấu tick
           ctx.beginPath();
@@ -295,8 +297,8 @@ function draw(){
           ctx.quadraticCurveTo(cx - 0.8*r, cy + 0.65*r, cx - 0.85*r, cy + 0.1*r);
           ctx.lineTo(cx - 0.85*r, cy - 0.55*r); ctx.closePath(); ctx.stroke();
           ctx.beginPath(); ctx.moveTo(cx - 0.42*r, cy + 0.02*r); ctx.lineTo(cx - 0.1*r, cy + 0.38*r); ctx.lineTo(cx + 0.48*r, cy - 0.3*r); ctx.stroke();
-        } else { ctx.font = fontOf(it); ctx.fillText(it.t, x, 0); }
-        x += it.w + gapS;
+        } else { ctx.font = fontOf(it); ctx.letterSpacing = lsOf(it) + 'px'; ctx.fillText(it.t, x, 0); ctx.letterSpacing = '0px'; }
+        x += it.w + (i + 1 < seq.length ? gapOf(it, seq[i + 1]) : 0);
       });
       ctx.restore();
     }
