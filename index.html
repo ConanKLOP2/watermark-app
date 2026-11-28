@@ -133,6 +133,7 @@ let img = null, fileName = 'watermark';
 const WEEK = ['Chủ Nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
 const MAX_SIDE = 4500;
 
+function nfc(id){ return $(id).value.normalize('NFC'); }
 function pad(n){ return String(n).padStart(2,'0'); }
 function setNow(){
   const d = new Date();
@@ -206,7 +207,7 @@ function draw(){
 
   /* ---- Khối giờ / ngày / địa điểm ---- */
   if($('showTime').checked){
-    const time = $('time').value || '--:--', date = dateText(), wd = $('weekday').value, loc = $('location').value;
+    const time = $('time').value || '--:--', date = dateText(), wd = nfc('weekday'), loc = nfc('location');
     setShadow();
     const vec = $('timeFont').value === 'bs', vsc = 125*s/TIME_VEC_H;
     let tw; if(vec){ tw = measureTimeVec(time, vsc); } else { ctx.font = timeFont(150*s); tw = ctx.measureText(time).width; }
@@ -216,7 +217,7 @@ function draw(){
     const blockW = Math.max(tw + gap*2 + dw, lw);
     const top = $('pos').value[0] === 't', right = $('pos').value[1] === 'r';
     const x0 = (right ? W - mx - blockW : mx) + ox;
-    const noteTxt = $('note').value.trim(), noteH = noteTxt ? 92*s : 0;
+    const noteTxt = nfc('note').trim(), noteH = noteTxt ? 92*s : 0;
     const timeBase = top ? my + 125*s + oy : H - 140*s - noteH + oy;
     const locBase  = timeBase + 82*s;
 
@@ -251,10 +252,10 @@ function draw(){
     // Thứ tự theo chiều từ trên xuống: mặc định chữ ở trên, mã ở dưới
     let ord = $('sideOrder').value;
     if(ord === 'auto') ord = 'vc';
-    const topToBottom = ord === 'vc' ? [$('verified').value, $('code').value] : [$('code').value, $('verified').value];
+    const topToBottom = ord === 'vc' ? [nfc('verified'), nfc('code')] : [nfc('code'), nfc('verified')];
     // Hướng "từ dưới lên" thì phần tử trên cùng nằm cuối chuỗi đọc
     const hasIcon = true;
-    const items = topToBottom.filter(Boolean).map((t,i) => ({ t, mono: t === $('code').value && ord !== 'x' && t !== $('verified').value }));
+    const items = topToBottom.filter(Boolean).map((t,i) => ({ t, mono: t === nfc('code') && ord !== 'x' && t !== nfc('verified') }));
     if(hasIcon) items.push({ icon: true });             // biểu tượng tick ở đầu dưới
     const seq = dir === 'up' ? items.slice().reverse() : items;
     $('sideHint').textContent = 'Đang dùng: ' + (dir === 'up' ? 'đọc từ dưới lên' : 'đọc từ trên xuống');
@@ -293,7 +294,7 @@ function draw(){
   /* ---- Logo dưới phải ---- */
   if($('showLogo').checked){
     setShadow();
-    const b1 = $('brand1').value, b2 = $('brand2').value, sl = $('slogan').value;
+    const b1 = nfc('brand1'), b2 = nfc('brand2'), sl = nfc('slogan');
     ctx.textAlign = 'left';
     ctx.font = font(500, 56*s);
     const w1 = ctx.measureText(b1).width, w2 = ctx.measureText(b2).width;
@@ -335,7 +336,13 @@ $('download').onclick = () => cv.toBlob(b => {
 }, 'image/png');
 
 setNow();
-if(document.fonts) Promise.all(['400 100px "Bebas Neue"','300 40px "Noto Sans Mono"','300 40px "Roboto Condensed"','340 40px Roboto','300 100px "Roboto Condensed"','330 100px Oswald','400 40px Roboto','500 40px Roboto']. map(f=>document.fonts.load(f))).then(draw).catch(()=>{});
+const VN_TEXT = 'ĂÂÊÔƠƯĐăâêôơưđÀÁẢÃẠẰẮẲẴẶẦẤẨẪẬÈÉẺẼẸỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌỒỐỔỖỘỜỚỞỠỢÙÚỦŨỤỪỨỬỮỰỲÝỶỸỴàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ';
+if(document.fonts){
+  const specs = ['300 40px "Roboto Condensed"','300 40px "Noto Sans Mono"','340 40px Roboto','400 40px Roboto','500 40px Roboto','330 100px Oswald','400 100px "Bebas Neue"'];
+  Promise.all(specs.map(f => document.fonts.load(f, VN_TEXT + '0123456789')))
+    .then(draw).catch(()=>{});
+  document.fonts.addEventListener('loadingdone', () => draw());
+}
 </script>
 </body>
 </html>
