@@ -51,6 +51,8 @@
     <div style="margin-top:8px"><button id="now">Dùng giờ hiện tại</button></div>
     <label>Thứ (tự động theo ngày, có thể sửa)</label>
     <input type="text" id="weekday">
+    <label>Ghi chú (để trống nếu không dùng)</label>
+    <input type="text" id="note" placeholder="VD: ĐẠI LÝ DŨNG ĐÁ">
     <label>Địa điểm</label>
     <input type="text" id="location" value="X. Cẩm Mỹ, Thành Phố Đồng Nai">
     <label>Mã xác thực (chữ dọc bên phải)</label>
@@ -66,7 +68,7 @@
     <input type="range" id="timeW" min="200" max="500" step="10" value="360">
     <label>Hướng chữ dọc</label>
     <select id="sideDir">
-      <option value="auto">Tự động (theo kích thước ảnh)</option>
+      <option value="auto">Tự động (như Timemark: từ dưới lên)</option>
       <option value="up">Đọc từ dưới lên</option>
       <option value="down">Đọc từ trên xuống</option>
     </select>
@@ -180,7 +182,7 @@ function draw(){
     ctx.font = font(400, 50); ctx.fillText('Chọn ảnh để bắt đầu (đây là ảnh mẫu)', W/2, H/2 - 150);
   }
 
-  const s = (W/2000) * ($('scale').value/100);
+  const s = Math.pow(Math.min(W,H)/1500, 0.75) * ($('scale').value/100);
   const accent = $('accent').value, fg = $('fg').value;
   const mx = 40*s, my = 40*s;
   const ox = +$('ox').value * (W/2000), oy = +$('oy').value * (W/2000);
@@ -202,7 +204,8 @@ function draw(){
     const blockW = Math.max(tw + gap*2 + dw, lw);
     const top = $('pos').value[0] === 't', right = $('pos').value[1] === 'r';
     const x0 = (right ? W - mx - blockW : mx) + ox;
-    const timeBase = top ? my + 108*s + oy : H - my - 62*s + oy;
+    const noteTxt = $('note').value.trim(), noteH = noteTxt ? 92*s : 0;
+    const timeBase = top ? my + 108*s + oy : H - my - 62*s - noteH + oy;
     const locBase  = timeBase + 62*s;
 
     ctx.fillStyle = fg;
@@ -216,13 +219,23 @@ function draw(){
     ctx.fillText(wd, lx + gap, timeBase - 6*s);
     // địa điểm
     ctx.font = font(400, 40*s); ctx.fillText(loc, x0, locBase);
+    if(noteTxt){
+      const label = 'Ghi chú: ' + noteTxt;
+      ctx.font = font(400, 38*s);
+      const nw = ctx.measureText(label).width, bx = x0 - 12*s, by = locBase + 22*s, bh = 64*s;
+      ctx.save(); ctx.shadowColor = 'transparent';
+      ctx.fillStyle = 'rgba(0,0,0,.35)';
+      ctx.beginPath(); ctx.roundRect(bx, by, nw + 24*s, bh, 12*s); ctx.fill();
+      ctx.restore(); setShadow();
+      ctx.fillStyle = fg; ctx.fillText(label, x0, by + 44*s);
+    }
   }
 
   /* ---- Chữ dọc bên phải ---- */
   if($('showSide').checked){
-    // Hướng: tự động = ảnh ngang đọc từ dưới lên, ảnh dọc đọc từ trên xuống
+    // Hướng: ảnh mẫu Timemark (cả ngang lẫn dọc) đều đọc từ dưới lên
     let dir = $('sideDir').value;
-    if(dir === 'auto') dir = (H > W) ? 'down' : 'up';
+    if(dir === 'auto') dir = 'up';
     // Thứ tự theo chiều từ trên xuống: mặc định chữ ở trên, mã ở dưới
     let ord = $('sideOrder').value;
     if(ord === 'auto') ord = 'vc';
@@ -266,7 +279,7 @@ function draw(){
 
 /* ---- Sự kiện ---- */
 ['time','location','code','verified','brand1','brand2','slogan','pos','scale','ox','oy','accent','fg',
- 'showTime','showSide','showLogo','shadow','weekday','sideDir','sideOrder','sideY','timeFont','timeW'].forEach(id => $(id).addEventListener('input', () => {
+ 'showTime','showSide','showLogo','shadow','weekday','sideDir','sideOrder','sideY','timeFont','timeW','note'].forEach(id => $(id).addEventListener('input', () => {
   $('sideYV').textContent = $('sideY').value; $('timeWV').textContent = $('timeW').value;
   $('scaleV').textContent = $('scale').value; $('oxV').textContent = $('ox').value; $('oyV').textContent = $('oy').value;
   draw();
