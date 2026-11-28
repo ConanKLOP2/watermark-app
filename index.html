@@ -204,7 +204,7 @@ function draw(){
 
   const s = Math.pow(Math.min(W,H)/1500, 0.75) * ($('scale').value/100);
   const accent = $('accent').value, fg = $('fg').value;
-  const mx = 40*s, my = 40*s;
+  const mx = 37*s, my = 40*s;
   const ox = +$('ox').value * (W/2000), oy = +$('oy').value * (W/2000);
   const useShadow = $('shadow').checked;
   const setShadow = () => {
@@ -219,36 +219,36 @@ function draw(){
     setShadow();
     const vec = $('timeFont').value === 'bs', vsc = 125*s/TIME_VEC_H;
     let tw; if(vec){ tw = measureTimeVec(time, vsc); } else { ctx.font = timeFont(150*s); tw = ctx.measureText(time).width; }
-    ctx.font = font(400, 42*s);  const dw = Math.max(ctx.measureText(date).width, ctx.measureText(wd).width);
-    ctx.font = font(400, 40*s);  const lw = ctx.measureText(loc).width;
-    const gap = 26*s;
-    const blockW = Math.max(tw + gap*2 + dw, lw);
+    ctx.font = font(400, 48.6*s, COND_FONT);  const dw = Math.max(ctx.measureText(date).width, ctx.measureText(wd).width);
+    ctx.font = font(400, 48.6*s, COND_FONT);  const lw = ctx.measureText(loc).width;
+    const gapBar = 39*s, gapDate = 33*s;
+    const blockW = Math.max(tw + gapBar + gapDate + dw, lw);
     const top = $('pos').value[0] === 't', right = $('pos').value[1] === 'r';
     const x0 = (right ? W - mx - blockW : mx) + ox;
-    const noteTxt = nfc('note').trim(), noteH = noteTxt ? 92*s : 0;
+    const noteTxt = nfc('note').trim(), noteH = noteTxt ? 100*s : 0;
     const timeBase = top ? my + 125*s + oy : H - 140*s - noteH + oy;
-    const locBase  = timeBase + 82*s;
+    const locBase  = timeBase + 85*s;
 
     ctx.fillStyle = fg;
     if(vec){ drawTimeVec(time, x0, timeBase, vsc); } else { ctx.font = timeFont(150*s); ctx.fillText(time, x0, timeBase); }
     // vạch chia
-    const lx = x0 + tw + gap;
+    const lx = x0 + tw + gapBar;
     ctx.fillStyle = accent; ctx.fillRect(lx, timeBase - 126*s, 4*s, 128*s);
     // ngày + thứ
-    ctx.fillStyle = fg; ctx.font = font(400, 42*s);
-    ctx.fillText(date, lx + gap, timeBase - 92*s);
-    ctx.fillText(wd, lx + gap, timeBase - 6*s);
+    ctx.fillStyle = fg; ctx.font = font(400, 48.6*s, COND_FONT);
+    ctx.fillText(date, lx + gapDate, timeBase - 92*s);
+    ctx.fillText(wd, lx + gapDate, timeBase - 6*s);
     // địa điểm
-    ctx.font = font(400, 40*s); ctx.fillText(loc, x0, locBase);
+    ctx.font = font(400, 48.6*s, COND_FONT); ctx.fillText(loc, x0, locBase);
     if(noteTxt){
       const label = 'Ghi chú: ' + noteTxt;
-      ctx.font = font(400, 38*s);
-      const nw = ctx.measureText(label).width, bx = x0 - 12*s, by = locBase + 22*s, bh = 64*s;
+      ctx.font = font(400, 44*s, COND_FONT);
+      const nw = ctx.measureText(label).width, bx = x0 - 12*s, by = locBase + 22*s, bh = 72*s;
       ctx.save(); ctx.shadowColor = 'transparent';
       ctx.fillStyle = 'rgba(0,0,0,.35)';
       ctx.beginPath(); ctx.roundRect(bx, by, nw + 24*s, bh, 12*s); ctx.fill();
       ctx.restore(); setShadow();
-      ctx.fillStyle = fg; ctx.fillText(label, x0, by + 44*s);
+      ctx.fillStyle = fg; ctx.fillText(label, x0, by + 50*s);
     }
   }
 
@@ -304,16 +304,16 @@ function draw(){
     setShadow();
     const b1 = nfc('brand1'), b2 = nfc('brand2'), sl = nfc('slogan');
     ctx.textAlign = 'left';
-    ctx.font = font(500, 56*s);
+    ctx.font = font(600, 51*s, COND_FONT);
     const w1 = ctx.measureText(b1).width, w2 = ctx.measureText(b2).width;
-    const rx = W - mx - 20*s, by = H - my - 36*s;
+    const rx = W - 22*s, by = H - 70*s;
     ctx.fillStyle = accent; ctx.fillText(b1, rx - w1 - w2, by);
     ctx.fillStyle = '#fff';  ctx.fillText(b2, rx - w2, by);
     if(sl){
-      ctx.font = font(400, 30*s);
+      ctx.font = font(400, 31.7*s, COND_FONT);
       const sw = ctx.measureText(sl).width;
       ctx.fillStyle = 'rgba(255,255,255,.85)';
-      ctx.fillText(sl, rx - sw, by + 36*s);
+      ctx.fillText(sl, rx - sw, by + 38*s);
     }
   }
   ctx.shadowColor = 'transparent';
@@ -346,7 +346,7 @@ $('download').onclick = () => cv.toBlob(b => {
 setNow();
 const VN_TEXT = 'ĂÂÊÔƠƯĐăâêôơưđÀÁẢÃẠẰẮẲẴẶẦẤẨẪẬÈÉẺẼẸỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌỒỐỔỖỘỜỚỞỠỢÙÚỦŨỤỪỨỬỮỰỲÝỶỸỴàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ';
 if(document.fonts){
-  const specs = ['300 40px "Roboto Condensed"','400 40px "Anonymous Pro"','400 40px "Courier Prime"','340 40px Roboto','400 40px Roboto','500 40px Roboto','330 100px Oswald','400 100px "Bebas Neue"'];
+  const specs = ['300 40px "Roboto Condensed"','400 40px "Roboto Condensed"','600 40px "Roboto Condensed"','400 40px "Anonymous Pro"','400 40px "Courier Prime"','340 40px Roboto','400 40px Roboto','500 40px Roboto','330 100px Oswald','400 100px "Bebas Neue"'];
   Promise.all(specs.map(f => document.fonts.load(f, VN_TEXT + '0123456789')))
     .then(draw).catch(()=>{});
   document.fonts.addEventListener('loadingdone', () => draw());
