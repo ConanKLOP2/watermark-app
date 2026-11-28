@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Chèn Watermark Giờ & Địa điểm</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@200..700&family=Roboto:wght@400;500;700&family=Roboto+Condensed:wght@300;400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@200..700&family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500&family=Bebas+Neue&family=Roboto+Condensed:wght@300;400&display=swap" rel="stylesheet">
 <style>
   :root { --bg:#14161a; --panel:#1e2127; --line:#2e333b; --text:#e8eaed; --muted:#9aa0a8; --accent:#ff9f1c; }
   * { box-sizing: border-box; }
@@ -61,11 +61,12 @@
     <input type="text" id="verified" value="Timemark Verified">
     <label>Font số giờ</label>
     <select id="timeFont">
-      <option value="os">Oswald (giống ảnh mẫu nhất)</option>
+      <option value="os">Oswald (mặc định)</option>
+      <option value="bn">Bebas Neue (đậm hơn)</option>
       <option value="rc">Roboto Condensed</option>
     </select>
-    <label>Độ đậm số giờ: <span id="timeWV">360</span></label>
-    <input type="range" id="timeW" min="200" max="500" step="10" value="360">
+    <label>Độ đậm số giờ (chỉ Oswald/Roboto): <span id="timeWV">330</span></label>
+    <input type="range" id="timeW" min="200" max="500" step="10" value="330">
     <label>Hướng chữ dọc</label>
     <select id="sideDir">
       <option value="auto">Tự động (như Timemark: từ dưới lên)</option>
@@ -159,12 +160,14 @@ function loadImage(file){
 }
 
 const TEXT_FONT = 'Roboto, "Segoe UI", Arial, sans-serif';
+const MONO_FONT = '"Roboto Mono", Consolas, monospace';
 const TIME_FONTS = {
+  bn: '"Bebas Neue", Oswald, "Arial Narrow", sans-serif',
   rc: '"Roboto Condensed", "Arial Narrow", sans-serif',
   os: 'Oswald, "Arial Narrow", sans-serif'
 };
 function font(weight, px, fam){ return `${weight} ${px}px ${fam||TEXT_FONT}`; }
-function timeFont(px){ return font($('timeW').value, px, TIME_FONTS[$('timeFont').value]); }
+function timeFont(px){ const k = $('timeFont').value; return font(k === 'bn' ? 400 : $('timeW').value, px * (k === 'bn' ? 1.2 : 1), TIME_FONTS[k]); }
 
 function draw(){
   let W, H;
@@ -205,17 +208,17 @@ function draw(){
     const top = $('pos').value[0] === 't', right = $('pos').value[1] === 'r';
     const x0 = (right ? W - mx - blockW : mx) + ox;
     const noteTxt = $('note').value.trim(), noteH = noteTxt ? 92*s : 0;
-    const timeBase = top ? my + 108*s + oy : H - my - 62*s - noteH + oy;
-    const locBase  = timeBase + 62*s;
+    const timeBase = top ? my + 125*s + oy : H - 140*s - noteH + oy;
+    const locBase  = timeBase + 82*s;
 
     ctx.fillStyle = fg;
     ctx.font = timeFont(150*s); ctx.fillText(time, x0, timeBase);
     // vạch chia
     const lx = x0 + tw + gap;
-    ctx.fillStyle = accent; ctx.fillRect(lx, timeBase - 106*s, 4*s, 106*s);
+    ctx.fillStyle = accent; ctx.fillRect(lx, timeBase - 126*s, 4*s, 128*s);
     // ngày + thứ
     ctx.fillStyle = fg; ctx.font = font(400, 42*s);
-    ctx.fillText(date, lx + gap, timeBase - 58*s);
+    ctx.fillText(date, lx + gap, timeBase - 92*s);
     ctx.fillText(wd, lx + gap, timeBase - 6*s);
     // địa điểm
     ctx.font = font(400, 40*s); ctx.fillText(loc, x0, locBase);
@@ -241,18 +244,34 @@ function draw(){
     if(ord === 'auto') ord = 'vc';
     const topToBottom = ord === 'vc' ? [$('verified').value, $('code').value] : [$('code').value, $('verified').value];
     // Hướng "từ dưới lên" thì phần tử trên cùng nằm cuối chuỗi đọc
-    const parts = (dir === 'up' ? topToBottom.slice().reverse() : topToBottom).filter(Boolean);
-    const txt = parts.join('  ');
+    const hasIcon = true;
+    const items = topToBottom.filter(Boolean).map((t,i) => ({ t, mono: t === $('code').value && ord !== 'x' && t !== $('verified').value }));
+    if(hasIcon) items.push({ icon: true });             // biểu tượng tick ở đầu dưới
+    const seq = dir === 'up' ? items.slice().reverse() : items;
     $('sideHint').textContent = 'Đang dùng: ' + (dir === 'up' ? 'đọc từ dưới lên' : 'đọc từ trên xuống');
-    if(txt){
+    if(seq.length){
       setShadow();
+      const fs = 32*s, gapS = 14*s, iconW = 26*s;
+      const fontOf = it => it.mono ? font(400, fs*0.98, MONO_FONT) : font(400, fs);
+      let total = 0;
+      seq.forEach(it => { if(it.icon) it.w = iconW; else { ctx.font = fontOf(it); it.w = ctx.measureText(it.t).width; } total += it.w; });
+      total += gapS * (seq.length - 1);
       ctx.save();
       const edge = 14*s, th = 24*s;
       ctx.translate(dir === 'up' ? W - edge : W - edge - th, H * $('sideY').value / 100);
       ctx.rotate(dir === 'up' ? -Math.PI/2 : Math.PI/2);
-      ctx.textAlign = 'center';
-      ctx.fillStyle = 'rgba(255,255,255,.9)';
-      ctx.font = font(400, 32*s); ctx.fillText(txt, 0, 0);
+      ctx.textAlign = 'left';
+      ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.strokeStyle = 'rgba(255,255,255,.9)';
+      let x = -total/2;
+      seq.forEach(it => {
+        if(it.icon){
+          const cx = x + iconW/2, cy = -11*s, r = 11*s;
+          ctx.lineWidth = 2*s; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+          ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx - 5*s, cy + 0.5*s); ctx.lineTo(cx - 1.5*s, cy + 4*s); ctx.lineTo(cx + 5.5*s, cy - 4*s); ctx.stroke();
+        } else { ctx.font = fontOf(it); ctx.fillText(it.t, x, 0); }
+        x += it.w + gapS;
+      });
       ctx.restore();
     }
   }
@@ -302,7 +321,7 @@ $('download').onclick = () => cv.toBlob(b => {
 }, 'image/png');
 
 setNow();
-if(document.fonts) Promise.all(['300 100px "Roboto Condensed"','360 100px Oswald','400 40px Roboto','500 40px Roboto']. map(f=>document.fonts.load(f))).then(draw).catch(()=>{});
+if(document.fonts) Promise.all(['400 100px "Bebas Neue"','400 40px "Roboto Mono"','300 100px "Roboto Condensed"','330 100px Oswald','400 40px Roboto','500 40px Roboto']. map(f=>document.fonts.load(f))).then(draw).catch(()=>{});
 </script>
 </body>
 </html>
