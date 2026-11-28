@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Chèn Watermark Giờ & Địa điểm</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@200..700&family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500&family=Bebas+Neue&family=Roboto+Condensed:wght@300;400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@200..700&family=Roboto:wght@100..900&family=Noto+Sans+Mono:wght@100..900&family=Bebas+Neue&family=Roboto+Condensed:wght@100..900&display=swap" rel="stylesheet">
 <style>
   :root { --bg:#14161a; --panel:#1e2127; --line:#2e333b; --text:#e8eaed; --muted:#9aa0a8; --accent:#ff9f1c; }
   * { box-sizing: border-box; }
@@ -166,14 +166,15 @@ const TIME_VEC_PATHS = {};
 function measureTimeVec(txt, sc){ let w=0; for(const ch of txt){ const g=TIME_VEC[ch]; w += (g?g.a:500)*sc; } return w; }
 function drawTimeVec(txt, x, base, sc){ for(const ch of txt){ const g=TIME_VEC[ch]; if(g){ const P = TIME_VEC_PATHS[ch] || (TIME_VEC_PATHS[ch]=new Path2D(g.d)); ctx.save(); ctx.translate(x, base); ctx.scale(sc, sc); ctx.fill(P); ctx.restore(); } x += (g?g.a:500)*sc; } }
 const TEXT_FONT = 'Roboto, "Segoe UI", Arial, sans-serif';
-const MONO_FONT = '"Roboto Mono", Consolas, monospace';
+const MONO_FONT = '"Noto Sans Mono", Cousine, "Courier New", monospace';
+const COND_FONT = '"Roboto Condensed", "Arial Narrow", sans-serif';
 const TIME_FONTS = {
   bs: '"Big Shoulders Text", "Bebas Neue", Oswald, "Arial Narrow", sans-serif',
   bn: '"Bebas Neue", Oswald, "Arial Narrow", sans-serif',
   rc: '"Roboto Condensed", "Arial Narrow", sans-serif',
   os: 'Oswald, "Arial Narrow", sans-serif'
 };
-function font(weight, px, fam){ return `${weight} ${px}px ${fam||TEXT_FONT}`; }
+function font(weight, px, fam){ if(!fam && weight === 400) weight = 340; return `${weight} ${px}px ${fam||TEXT_FONT}`; }
 function timeFont(px){ const k = $('timeFont').value; return font(k === 'bn' ? 400 : $('timeW').value, px * (k === 'bn' ? 1.2 : k === 'bs' ? 1.02 : 1), TIME_FONTS[k]); }
 
 function draw(){
@@ -260,7 +261,7 @@ function draw(){
     if(seq.length){
       setShadow();
       const fs = 32*s, gapS = 14*s, iconW = 26*s;
-      const fontOf = it => it.mono ? font(400, fs*0.98, MONO_FONT) : font(400, fs);
+      const fontOf = it => it.mono ? font(300, fs*1.0, MONO_FONT) : font(300, fs*1.05, COND_FONT);
       let total = 0;
       seq.forEach(it => { if(it.icon) it.w = iconW; else { ctx.font = fontOf(it); it.w = ctx.measureText(it.t).width; } total += it.w; });
       total += gapS * (seq.length - 1);
@@ -275,8 +276,13 @@ function draw(){
         if(it.icon){
           const cx = x + iconW/2, cy = -11*s, r = 11*s;
           ctx.lineWidth = 2*s; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-          ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(cx - 5*s, cy + 0.5*s); ctx.lineTo(cx - 1.5*s, cy + 4*s); ctx.lineTo(cx + 5.5*s, cy - 4*s); ctx.stroke();
+          // khiên có dấu tick
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - r); ctx.lineTo(cx + 0.85*r, cy - 0.55*r); ctx.lineTo(cx + 0.85*r, cy + 0.1*r);
+          ctx.quadraticCurveTo(cx + 0.8*r, cy + 0.65*r, cx, cy + r);
+          ctx.quadraticCurveTo(cx - 0.8*r, cy + 0.65*r, cx - 0.85*r, cy + 0.1*r);
+          ctx.lineTo(cx - 0.85*r, cy - 0.55*r); ctx.closePath(); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx - 0.42*r, cy + 0.02*r); ctx.lineTo(cx - 0.1*r, cy + 0.38*r); ctx.lineTo(cx + 0.48*r, cy - 0.3*r); ctx.stroke();
         } else { ctx.font = fontOf(it); ctx.fillText(it.t, x, 0); }
         x += it.w + gapS;
       });
@@ -329,7 +335,7 @@ $('download').onclick = () => cv.toBlob(b => {
 }, 'image/png');
 
 setNow();
-if(document.fonts) Promise.all(['400 100px "Bebas Neue"','400 40px "Roboto Mono"','300 100px "Roboto Condensed"','330 100px Oswald','400 40px Roboto','500 40px Roboto']. map(f=>document.fonts.load(f))).then(draw).catch(()=>{});
+if(document.fonts) Promise.all(['400 100px "Bebas Neue"','300 40px "Noto Sans Mono"','300 40px "Roboto Condensed"','340 40px Roboto','300 100px "Roboto Condensed"','330 100px Oswald','400 40px Roboto','500 40px Roboto']. map(f=>document.fonts.load(f))).then(draw).catch(()=>{});
 </script>
 </body>
 </html>
