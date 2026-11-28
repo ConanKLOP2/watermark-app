@@ -230,16 +230,16 @@ function draw(){
     const locBase  = timeBase + 85*s;
 
     ctx.fillStyle = fg;
-    if(vec){ drawTimeVec(time, x0, timeBase, vsc); } else { ctx.font = timeFont(150*s); ctx.fillText(time, x0, timeBase); }
+    if(vec){ drawTimeVec(time, x0 + 1*s, timeBase, vsc); } else { ctx.font = timeFont(150*s); ctx.fillText(time, x0, timeBase); }
     // vạch chia
     const lx = x0 + tw + gapBar;
-    ctx.fillStyle = accent; ctx.fillRect(lx, timeBase - 126*s, 4*s, 128*s);
+    ctx.fillStyle = accent; ctx.fillRect(lx - 3*s, timeBase - 128*s, 6.5*s, 131*s);
     // ngày + thứ
     ctx.fillStyle = fg; ctx.font = font(400, 48.6*s, COND_FONT);
-    ctx.fillText(date, lx + gapDate, timeBase - 92*s);
-    ctx.fillText(wd, lx + gapDate, timeBase - 6*s);
+    ctx.fillText(date, lx + gapDate - 1*s, timeBase - 92*s);
+    ctx.fillText(wd, lx + gapDate - 1*s, timeBase - 1*s);
     // địa điểm
-    ctx.font = font(400, 48.6*s, COND_FONT); ctx.fillText(loc, x0, locBase);
+    ctx.font = font(400, 48.6*s, COND_FONT); ctx.fillText(loc, x0 - 2*s, locBase);
     if(noteTxt){
       const label = 'Ghi chú: ' + noteTxt;
       ctx.font = font(400, 44*s, COND_FONT);
@@ -306,14 +306,14 @@ function draw(){
     ctx.textAlign = 'left';
     ctx.font = font(600, 51*s, COND_FONT);
     const w1 = ctx.measureText(b1).width, w2 = ctx.measureText(b2).width;
-    const rx = W - 22*s, by = H - 70*s;
+    const rx = W - 23*s, by = H - 65*s;
     ctx.fillStyle = accent; ctx.fillText(b1, rx - w1 - w2, by);
     ctx.fillStyle = '#fff';  ctx.fillText(b2, rx - w2, by);
     if(sl){
       ctx.font = font(400, 31.7*s, COND_FONT);
       const sw = ctx.measureText(sl).width;
       ctx.fillStyle = 'rgba(255,255,255,.85)';
-      ctx.fillText(sl, rx - sw, by + 38*s);
+      ctx.fillText(sl, rx + 1*s - sw, by + 38*s);
     }
   }
   ctx.shadowColor = 'transparent';
