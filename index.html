@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Chèn Watermark Giờ & Địa điểm</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@200..700&family=Roboto:wght@400;500;700&family=Roboto+Condensed:wght@300;400&display=swap" rel="stylesheet">
 <style>
   :root { --bg:#14161a; --panel:#1e2127; --line:#2e333b; --text:#e8eaed; --muted:#9aa0a8; --accent:#ff9f1c; }
   * { box-sizing: border-box; }
@@ -57,6 +57,28 @@
     <input type="text" id="code" value="UL6KAUKAYU3K1M">
     <label>Chữ dọc (trước mã)</label>
     <input type="text" id="verified" value="Timemark Verified">
+    <label>Font số giờ</label>
+    <select id="timeFont">
+      <option value="os">Oswald (giống ảnh mẫu nhất)</option>
+      <option value="rc">Roboto Condensed</option>
+    </select>
+    <label>Độ đậm số giờ: <span id="timeWV">360</span></label>
+    <input type="range" id="timeW" min="200" max="500" step="10" value="360">
+    <label>Hướng chữ dọc</label>
+    <select id="sideDir">
+      <option value="auto">Tự động (theo kích thước ảnh)</option>
+      <option value="up">Đọc từ dưới lên</option>
+      <option value="down">Đọc từ trên xuống</option>
+    </select>
+    <label>Thứ tự chữ / mã</label>
+    <select id="sideOrder">
+      <option value="auto">Tự động (chữ ở đầu trên)</option>
+      <option value="vc">Chữ ở trên, mã ở dưới</option>
+      <option value="cv">Mã ở trên, chữ ở dưới</option>
+    </select>
+    <label>Vị trí dọc chữ dọc: <span id="sideYV">45</span>%</label>
+    <input type="range" id="sideY" min="10" max="90" value="45">
+    <div class="hint" id="sideHint"></div>
   </fieldset>
 
   <fieldset>
@@ -134,7 +156,13 @@ function loadImage(file){
   im.src = url;
 }
 
-function font(weight, px, fam){ return `${weight} ${px}px ${fam||'Oswald, "Arial Narrow", "Segoe UI", sans-serif'}`; }
+const TEXT_FONT = 'Roboto, "Segoe UI", Arial, sans-serif';
+const TIME_FONTS = {
+  rc: '"Roboto Condensed", "Arial Narrow", sans-serif',
+  os: 'Oswald, "Arial Narrow", sans-serif'
+};
+function font(weight, px, fam){ return `${weight} ${px}px ${fam||TEXT_FONT}`; }
+function timeFont(px){ return font($('timeW').value, px, TIME_FONTS[$('timeFont').value]); }
 
 function draw(){
   let W, H;
@@ -167,7 +195,7 @@ function draw(){
   if($('showTime').checked){
     const time = $('time').value || '--:--', date = dateText(), wd = $('weekday').value, loc = $('location').value;
     setShadow();
-    ctx.font = font(300, 150*s); const tw = ctx.measureText(time).width;
+    ctx.font = timeFont(150*s); const tw = ctx.measureText(time).width;
     ctx.font = font(400, 42*s);  const dw = Math.max(ctx.measureText(date).width, ctx.measureText(wd).width);
     ctx.font = font(400, 40*s);  const lw = ctx.measureText(loc).width;
     const gap = 26*s;
@@ -178,7 +206,7 @@ function draw(){
     const locBase  = timeBase + 62*s;
 
     ctx.fillStyle = fg;
-    ctx.font = font(300, 150*s); ctx.fillText(time, x0, timeBase);
+    ctx.font = timeFont(150*s); ctx.fillText(time, x0, timeBase);
     // vạch chia
     const lx = x0 + tw + gap;
     ctx.fillStyle = accent; ctx.fillRect(lx, timeBase - 106*s, 4*s, 106*s);
@@ -192,12 +220,24 @@ function draw(){
 
   /* ---- Chữ dọc bên phải ---- */
   if($('showSide').checked){
-    const txt = [$('verified').value, $('code').value].filter(Boolean).join('  ');
+    // Hướng: tự động = ảnh ngang đọc từ dưới lên, ảnh dọc đọc từ trên xuống
+    let dir = $('sideDir').value;
+    if(dir === 'auto') dir = (H > W) ? 'down' : 'up';
+    // Thứ tự theo chiều từ trên xuống: mặc định chữ ở trên, mã ở dưới
+    let ord = $('sideOrder').value;
+    if(ord === 'auto') ord = 'vc';
+    const topToBottom = ord === 'vc' ? [$('verified').value, $('code').value] : [$('code').value, $('verified').value];
+    // Hướng "từ dưới lên" thì phần tử trên cùng nằm cuối chuỗi đọc
+    const parts = (dir === 'up' ? topToBottom.slice().reverse() : topToBottom).filter(Boolean);
+    const txt = parts.join('  ');
+    $('sideHint').textContent = 'Đang dùng: ' + (dir === 'up' ? 'đọc từ dưới lên' : 'đọc từ trên xuống');
     if(txt){
       setShadow();
       ctx.save();
-      ctx.translate(W - 14*s, H*0.62);
-      ctx.rotate(-Math.PI/2);
+      const edge = 14*s, th = 24*s;
+      ctx.translate(dir === 'up' ? W - edge : W - edge - th, H * $('sideY').value / 100);
+      ctx.rotate(dir === 'up' ? -Math.PI/2 : Math.PI/2);
+      ctx.textAlign = 'center';
       ctx.fillStyle = 'rgba(255,255,255,.9)';
       ctx.font = font(400, 32*s); ctx.fillText(txt, 0, 0);
       ctx.restore();
@@ -226,7 +266,8 @@ function draw(){
 
 /* ---- Sự kiện ---- */
 ['time','location','code','verified','brand1','brand2','slogan','pos','scale','ox','oy','accent','fg',
- 'showTime','showSide','showLogo','shadow','weekday'].forEach(id => $(id).addEventListener('input', () => {
+ 'showTime','showSide','showLogo','shadow','weekday','sideDir','sideOrder','sideY','timeFont','timeW'].forEach(id => $(id).addEventListener('input', () => {
+  $('sideYV').textContent = $('sideY').value; $('timeWV').textContent = $('timeW').value;
   $('scaleV').textContent = $('scale').value; $('oxV').textContent = $('ox').value; $('oyV').textContent = $('oy').value;
   draw();
 }));
@@ -248,7 +289,7 @@ $('download').onclick = () => cv.toBlob(b => {
 }, 'image/png');
 
 setNow();
-if(document.fonts) document.fonts.load('300 100px Oswald').then(draw).catch(()=>{});
+if(document.fonts) Promise.all(['300 100px "Roboto Condensed"','360 100px Oswald','400 40px Roboto','500 40px Roboto']. map(f=>document.fonts.load(f))).then(draw).catch(()=>{});
 </script>
 </body>
 </html>
