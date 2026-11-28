@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Chèn Watermark Giờ & Địa điểm</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@200..700&family=Roboto:wght@100..900&family=Anonymous+Pro&family=Courier+Prime&family=Bebas+Neue&family=Roboto+Condensed:wght@100..900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@200..700&family=Roboto:wght@100..900&family=Anonymous+Pro&family=Courier+Prime&family=PT+Mono&family=Bebas+Neue&family=Roboto+Condensed:wght@100..900&display=swap" rel="stylesheet">
 <style>
   :root { --bg:#14161a; --panel:#1e2127; --line:#2e333b; --text:#e8eaed; --muted:#9aa0a8; --accent:#ff9f1c; }
   * { box-sizing: border-box; }
@@ -70,6 +70,7 @@
     <input type="range" id="timeW" min="200" max="500" step="10" value="330">
     <label>Font mã verify</label>
     <select id="codeFont">
+      <option value="pt">PT Mono (khớp ảnh mẫu nhất)</option>
       <option value="cp">Courier Prime</option>
       <option value="ap">Anonymous Pro</option>
     </select>
@@ -175,6 +176,7 @@ function measureTimeVec(txt, sc){ let w=0; for(const ch of txt){ const g=TIME_VE
 function drawTimeVec(txt, x, base, sc){ for(const ch of txt){ const g=TIME_VEC[ch]; if(g){ const P = TIME_VEC_PATHS[ch] || (TIME_VEC_PATHS[ch]=new Path2D(g.d)); ctx.save(); ctx.translate(x, base); ctx.scale(sc, sc); ctx.fill(P); ctx.restore(); } x += (g?g.a:500)*sc; } }
 const TEXT_FONT = 'Roboto, "Segoe UI", Arial, sans-serif';
 const MONO_FONTS = {
+  pt: { fam: '"PT Mono", "Courier New", monospace', k: 37.5/32 },
   cp: { fam: '"Courier Prime", "Courier New", monospace', k: 1.0 },
   ap: { fam: '"Anonymous Pro", "Courier New", monospace', k: 1.08 }
 };
@@ -273,9 +275,9 @@ function draw(){
     if(seq.length){
       setShadow();
       const fs = 32*s, iconW = 22*s;
-      const lsOf = it => (it.mono ? 2.8 : it.icon ? 0 : 1.5) * s;
+      const lsOf = it => (it.mono ? -0.5 : it.icon ? 0 : 0.4) * s;
       const gapOf = (a, b) => ((a.icon || b.icon) ? 10 : 16) * s;
-      const fontOf = it => it.mono ? font(400, fs*MONO_FONTS[$('codeFont').value].k, MONO_FONTS[$('codeFont').value].fam) : font(300, fs*1.05, COND_FONT);
+      const fontOf = it => it.mono ? font(400, fs*MONO_FONTS[$('codeFont').value].k, MONO_FONTS[$('codeFont').value].fam) : font(300, fs*(36.4/32), COND_FONT);
       let total = 0;
       seq.forEach(it => { if(it.icon) it.w = iconW; else { ctx.font = fontOf(it); ctx.letterSpacing = lsOf(it) + 'px'; it.w = ctx.measureText(it.t).width; ctx.letterSpacing = '0px'; } total += it.w; });
       for(let i = 1; i < seq.length; i++) total += gapOf(seq[i-1], seq[i]);
@@ -351,7 +353,7 @@ $('download').onclick = () => cv.toBlob(b => {
 setNow();
 const VN_TEXT = 'ĂÂÊÔƠƯĐăâêôơưđÀÁẢÃẠẰẮẲẴẶẦẤẨẪẬÈÉẺẼẸỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌỒỐỔỖỘỜỚỞỠỢÙÚỦŨỤỪỨỬỮỰỲÝỶỸỴàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ';
 if(document.fonts){
-  const specs = ['300 40px "Roboto Condensed"','400 40px "Roboto Condensed"','600 40px "Roboto Condensed"','400 40px "Anonymous Pro"','400 40px "Courier Prime"','340 40px Roboto','400 40px Roboto','500 40px Roboto','330 100px Oswald','400 100px "Bebas Neue"'];
+  const specs = ['300 40px "Roboto Condensed"','400 40px "Roboto Condensed"','600 40px "Roboto Condensed"','400 40px "Anonymous Pro"','400 40px "Courier Prime"','400 40px "PT Mono"','340 40px Roboto','400 40px Roboto','500 40px Roboto','330 100px Oswald','400 100px "Bebas Neue"'];
   Promise.all(specs.map(f => document.fonts.load(f, VN_TEXT + '0123456789')))
     .then(draw).catch(()=>{});
   document.fonts.addEventListener('loadingdone', () => draw());
