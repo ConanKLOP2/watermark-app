@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chèn Watermark Giờ & Địa điểm</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#14161a; --panel:#1e2127; --line:#2e333b; --text:#e8eaed; --muted:#9aa0a8; --accent:#ff9f1c; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Segoe UI", system-ui, sans-serif; background:var(--bg); color:var(--text); display:flex; height:100vh; }
+  aside { width:340px; min-width:340px; background:var(--panel); border-right:1px solid var(--line); overflow-y:auto; padding:16px; }
+  main { flex:1; display:flex; align-items:center; justify-content:center; padding:16px; overflow:auto; }
+  canvas { max-width:100%; max-height:calc(100vh - 32px); box-shadow:0 4px 24px rgba(0,0,0,.5); background:#000; }
+  h1 { font-size:17px; margin:0 0 12px; }
+  fieldset { border:1px solid var(--line); border-radius:8px; margin:0 0 12px; padding:10px 12px 12px; }
+  legend { color:var(--accent); font-size:12px; padding:0 6px; text-transform:uppercase; letter-spacing:.04em; }
+  label { display:block; font-size:12px; color:var(--muted); margin:8px 0 3px; }
+  input[type=text], input[type=time], input[type=date], select {
+    width:100%; padding:7px 8px; background:#14161a; color:var(--text); border:1px solid var(--line); border-radius:6px; font-size:14px; }
+  input[type=range] { width:100%; }
+  input[type=color] { width:48px; height:30px; border:none; background:none; padding:0; }
+  .row { display:flex; gap:8px; } .row > div { flex:1; }
+  .check { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text); margin:8px 0 0; }
+  button { cursor:pointer; border:1px solid var(--line); background:#2a2f37; color:var(--text); padding:8px 12px; border-radius:6px; font-size:13px; }
+  button:hover { background:#343a44; }
+  button.primary { background:var(--accent); color:#111; border-color:var(--accent); font-weight:600; width:100%; padding:11px; font-size:14px; }
+  .drop { border:2px dashed var(--line); border-radius:8px; padding:14px; text-align:center; color:var(--muted); font-size:13px; cursor:pointer; }
+  .drop.over { border-color:var(--accent); color:var(--accent); }
+  .hint { font-size:11px; color:var(--muted); margin-top:4px; }
+  @media (max-width: 800px) { body { flex-direction:column-reverse; height:auto; } aside { width:100%; min-width:0; } }
+</style>
+</head>
+<body>
+<aside>
+  <h1>📷 Chèn Watermark Thời gian</h1>
+
+  <fieldset>
+    <legend>Ảnh</legend>
+    <div class="drop" id="drop">Bấm để chọn ảnh hoặc kéo thả vào đây</div>
+    <input type="file" id="file" accept="image/*" hidden>
+  </fieldset>
+
+  <fieldset>
+    <legend>Nội dung</legend>
+    <div class="row">
+      <div><label>Giờ</label><input type="time" id="time"></div>
+      <div><label>Ngày</label><input type="date" id="date"></div>
+    </div>
+    <div style="margin-top:8px"><button id="now">Dùng giờ hiện tại</button></div>
+    <label>Thứ (tự động theo ngày, có thể sửa)</label>
+    <input type="text" id="weekday">
+    <label>Địa điểm</label>
+    <input type="text" id="location" value="X. Cẩm Mỹ, Thành Phố Đồng Nai">
+    <label>Mã xác thực (chữ dọc bên phải)</label>
+    <input type="text" id="code" value="UL6KAUKAYU3K1M">
+    <label>Chữ dọc (trước mã)</label>
+    <input type="text" id="verified" value="Timemark Verified">
+  </fieldset>
+
+  <fieldset>
+    <legend>Logo góc dưới phải</legend>
+    <div class="row">
+      <div><label>Tên (phần màu)</label><input type="text" id="brand1" value="Time"></div>
+      <div><label>Tên (phần trắng)</label><input type="text" id="brand2" value="mark"></div>
+    </div>
+    <label>Dòng phụ</label>
+    <input type="text" id="slogan" value="100% Chân thực">
+  </fieldset>
+
+  <fieldset>
+    <legend>Hiển thị</legend>
+    <label>Vị trí khối giờ</label>
+    <select id="pos">
+      <option value="bl">Dưới – Trái</option>
+      <option value="br">Dưới – Phải</option>
+      <option value="tl">Trên – Trái</option>
+      <option value="tr">Trên – Phải</option>
+    </select>
+    <label>Kích thước chữ: <span id="scaleV">100</span>%</label>
+    <input type="range" id="scale" min="40" max="200" value="100">
+    <label>Dịch ngang: <span id="oxV">0</span></label>
+    <input type="range" id="ox" min="-500" max="500" value="0">
+    <label>Dịch dọc: <span id="oyV">0</span></label>
+    <input type="range" id="oy" min="-500" max="500" value="0">
+    <div class="row" style="margin-top:8px; align-items:end">
+      <div><label>Màu nhấn</label><input type="color" id="accent" value="#ff9f1c"></div>
+      <div><label>Màu chữ</label><input type="color" id="fg" value="#ffffff"></div>
+    </div>
+    <div class="check"><input type="checkbox" id="showTime" checked><span>Hiện khối giờ / ngày / địa điểm</span></div>
+    <div class="check"><input type="checkbox" id="showSide" checked><span>Hiện chữ dọc bên phải</span></div>
+    <div class="check"><input type="checkbox" id="showLogo" checked><span>Hiện logo góc dưới phải</span></div>
+    <div class="check"><input type="checkbox" id="shadow" checked><span>Đổ bóng chữ</span></div>
+  </fieldset>
+
+  <button class="primary" id="download">⬇ Tải ảnh (PNG)</button>
+  <div class="hint">Ảnh xử lý hoàn toàn trên máy bạn, không tải lên đâu cả.</div>
+</aside>
+
+<main><canvas id="cv"></canvas></main>
+
+<script>
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+let img = null, fileName = 'watermark';
+const WEEK = ['Chủ Nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
+const MAX_SIDE = 4500;
+
+function pad(n){ return String(n).padStart(2,'0'); }
+function setNow(){
+  const d = new Date();
+  $('time').value = pad(d.getHours())+':'+pad(d.getMinutes());
+  $('date').value = d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  updateWeekday(); draw();
+}
+function updateWeekday(){
+  const v = $('date').value; if(!v) return;
+  const [y,m,d] = v.split('-').map(Number);
+  $('weekday').value = WEEK[new Date(y,m-1,d).getDay()];
+}
+function dateText(){
+  const v = $('date').value; if(!v) return '';
+  const [y,m,d] = v.split('-').map(Number);
+  return `${d} Tháng ${m}, ${y}`;
+}
+
+function loadImage(file){
+  if(!file || !file.type.startsWith('image/')) return;
+  fileName = file.name.replace(/\.[^.]+$/,'');
+  const url = URL.createObjectURL(file);
+  const im = new Image();
+  im.onload = () => { img = im; draw(); URL.revokeObjectURL(url); };
+  im.src = url;
+}
+
+function font(weight, px, fam){ return `${weight} ${px}px ${fam||'Oswald, "Arial Narrow", "Segoe UI", sans-serif'}`; }
+
+function draw(){
+  let W, H;
+  if(img){
+    const k = Math.min(1, MAX_SIDE/Math.max(img.naturalWidth, img.naturalHeight));
+    W = Math.round(img.naturalWidth*k); H = Math.round(img.naturalHeight*k);
+  } else { W = 2000; H = 1400; }
+  cv.width = W; cv.height = H;
+
+  if(img) ctx.drawImage(img, 0, 0, W, H);
+  else {
+    const g = ctx.createLinearGradient(0,0,W,H); g.addColorStop(0,'#4a5568'); g.addColorStop(1,'#1a202c');
+    ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.font = font(400, 50); ctx.fillText('Chọn ảnh để bắt đầu (đây là ảnh mẫu)', W/2, H/2 - 150);
+  }
+
+  const s = (W/2000) * ($('scale').value/100);
+  const accent = $('accent').value, fg = $('fg').value;
+  const mx = 40*s, my = 40*s;
+  const ox = +$('ox').value * (W/2000), oy = +$('oy').value * (W/2000);
+  const useShadow = $('shadow').checked;
+  const setShadow = () => {
+    if(useShadow){ ctx.shadowColor='rgba(0,0,0,.55)'; ctx.shadowBlur=8*s; ctx.shadowOffsetX=0; ctx.shadowOffsetY=2*s; }
+    else { ctx.shadowColor='transparent'; ctx.shadowBlur=0; ctx.shadowOffsetY=0; }
+  };
+  ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+
+  /* ---- Khối giờ / ngày / địa điểm ---- */
+  if($('showTime').checked){
+    const time = $('time').value || '--:--', date = dateText(), wd = $('weekday').value, loc = $('location').value;
+    setShadow();
+    ctx.font = font(300, 150*s); const tw = ctx.measureText(time).width;
+    ctx.font = font(400, 42*s);  const dw = Math.max(ctx.measureText(date).width, ctx.measureText(wd).width);
+    ctx.font = font(400, 40*s);  const lw = ctx.measureText(loc).width;
+    const gap = 26*s;
+    const blockW = Math.max(tw + gap*2 + dw, lw);
+    const top = $('pos').value[0] === 't', right = $('pos').value[1] === 'r';
+    const x0 = (right ? W - mx - blockW : mx) + ox;
+    const timeBase = top ? my + 108*s + oy : H - my - 62*s + oy;
+    const locBase  = timeBase + 62*s;
+
+    ctx.fillStyle = fg;
+    ctx.font = font(300, 150*s); ctx.fillText(time, x0, timeBase);
+    // vạch chia
+    const lx = x0 + tw + gap;
+    ctx.fillStyle = accent; ctx.fillRect(lx, timeBase - 106*s, 4*s, 106*s);
+    // ngày + thứ
+    ctx.fillStyle = fg; ctx.font = font(400, 42*s);
+    ctx.fillText(date, lx + gap, timeBase - 58*s);
+    ctx.fillText(wd, lx + gap, timeBase - 6*s);
+    // địa điểm
+    ctx.font = font(400, 40*s); ctx.fillText(loc, x0, locBase);
+  }
+
+  /* ---- Chữ dọc bên phải ---- */
+  if($('showSide').checked){
+    const txt = [$('verified').value, $('code').value].filter(Boolean).join('  ');
+    if(txt){
+      setShadow();
+      ctx.save();
+      ctx.translate(W - 14*s, H*0.62);
+      ctx.rotate(-Math.PI/2);
+      ctx.fillStyle = 'rgba(255,255,255,.9)';
+      ctx.font = font(400, 32*s); ctx.fillText(txt, 0, 0);
+      ctx.restore();
+    }
+  }
+
+  /* ---- Logo dưới phải ---- */
+  if($('showLogo').checked){
+    setShadow();
+    const b1 = $('brand1').value, b2 = $('brand2').value, sl = $('slogan').value;
+    ctx.textAlign = 'left';
+    ctx.font = font(500, 56*s);
+    const w1 = ctx.measureText(b1).width, w2 = ctx.measureText(b2).width;
+    const rx = W - mx - 20*s, by = H - my - 36*s;
+    ctx.fillStyle = accent; ctx.fillText(b1, rx - w1 - w2, by);
+    ctx.fillStyle = '#fff';  ctx.fillText(b2, rx - w2, by);
+    if(sl){
+      ctx.font = font(400, 30*s);
+      const sw = ctx.measureText(sl).width;
+      ctx.fillStyle = 'rgba(255,255,255,.85)';
+      ctx.fillText(sl, rx - sw, by + 36*s);
+    }
+  }
+  ctx.shadowColor = 'transparent';
+}
+
+/* ---- Sự kiện ---- */
+['time','location','code','verified','brand1','brand2','slogan','pos','scale','ox','oy','accent','fg',
+ 'showTime','showSide','showLogo','shadow','weekday'].forEach(id => $(id).addEventListener('input', () => {
+  $('scaleV').textContent = $('scale').value; $('oxV').textContent = $('ox').value; $('oyV').textContent = $('oy').value;
+  draw();
+}));
+$('date').addEventListener('input', () => { updateWeekday(); draw(); });
+$('now').onclick = setNow;
+
+const drop = $('drop'), file = $('file');
+drop.onclick = () => file.click();
+file.onchange = () => loadImage(file.files[0]);
+['dragover','dragenter'].forEach(e => document.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add('over'); }));
+['dragleave','drop'].forEach(e => document.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove('over'); }));
+document.addEventListener('drop', ev => loadImage(ev.dataTransfer.files[0]));
+document.addEventListener('paste', ev => { const f=[...ev.clipboardData.files][0]; if(f) loadImage(f); });
+
+$('download').onclick = () => cv.toBlob(b => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(b); a.download = fileName + '_watermark.png'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}, 'image/png');
+
+setNow();
+if(document.fonts) document.fonts.load('300 100px Oswald').then(draw).catch(()=>{});
+</script>
+</body>
+</html>
