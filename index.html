@@ -408,9 +408,9 @@ function draw(){
     if(seq.length){
       setShadow();
       const fs = 32*s, iconW = 22*s;
-      const lsOf = it => (it.mono ? -0.5 : it.icon ? 0 : 0.4) * s;
+      const lsOf = it => (it.mono ? -0.5 : it.icon ? 0 : 0.05) * s;
       const gapOf = (a, b) => ((a.icon || b.icon) ? 10 : 16) * s;
-      const fontOf = it => it.mono ? font(400, fs*MONO_FONTS[$('codeFont').value].k, MONO_FONTS[$('codeFont').value].fam) : font(400, fs*(36.4/32), COND_FONT);
+      const fontOf = it => it.mono ? font(400, fs*MONO_FONTS[$('codeFont').value].k, MONO_FONTS[$('codeFont').value].fam) : font(500, fs*(36.4/32), COND_FONT);
       let total = 0;
       seq.forEach(it => { if(it.icon) it.w = iconW; else { ctx.font = fontOf(it); ctx.letterSpacing = lsOf(it) + 'px'; it.w = ctx.measureText(it.t).width; ctx.letterSpacing = '0px'; } total += it.w; });
       for(let i = 1; i < seq.length; i++) total += gapOf(seq[i-1], seq[i]);
@@ -444,7 +444,7 @@ function draw(){
     setShadow();
     const b1 = nfc('brand1'), b2 = nfc('brand2'), sl = nfc('slogan');
     ctx.textAlign = 'left';
-    ctx.font = font(600, 51*s, COND_FONT);
+    ctx.font = font(520, 51*s, COND_FONT);
     const w1 = ctx.measureText(b1).width, w2 = ctx.measureText(b2).width;
     const rx = W - 23*s + TUNE.logoDX*s, by = H - 65*s + TUNE.logoDY*s;
     ctx.fillStyle = accent; ctx.fillText(b1, rx - w1 - w2, by);
