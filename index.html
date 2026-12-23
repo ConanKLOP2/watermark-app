@@ -489,7 +489,7 @@ function draw(){
     $('sideHint').textContent = 'Đang dùng: ' + (dir === 'up' ? 'đọc từ dưới lên' : 'đọc từ trên xuống');
     if(seq.length){
       setShadow();
-      const fs = 32*s, iconW = 22*s;
+      const fs = 31.87*s, iconW = 22*s;
       const lsOf = it => (it.mono ? -0.5 : it.icon ? 0 : 0.05) * s;
       const gapOf = (a, b) => ((a.icon || b.icon) ? 10 : 16) * s;
       const fontOf = it => it.mono ? font(400, fs*MONO_FONTS[$('codeFont').value].k, MONO_FONTS[$('codeFont').value].fam) : font(500, fs*(36.4/32), COND_FONT);
