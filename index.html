@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Chèn Watermark Giờ & Địa điểm</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@200..700&family=Roboto:wght@100..900&family=Anonymous+Pro&family=Courier+Prime&family=PT+Mono&family=Bebas+Neue&family=Roboto+Condensed:wght@100..900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@200..700&family=Roboto:wght@100..900&family=Anonymous+Pro&family=Courier+Prime&family=PT+Mono&family=Bebas+Neue&family=Barlow+Condensed:wght@400;500&family=Roboto+Condensed:wght@100..900&display=swap" rel="stylesheet">
 <style>
   :root { --bg:#14161a; --panel:#1e2127; --line:#2e333b; --text:#e8eaed; --muted:#9aa0a8; --accent:#ff9f1c; }
   :root[data-theme=light] { --bg:#eef0f3; --panel:#ffffff; --line:#d5d9df; --text:#1b1e23; --muted:#5f6670; }
@@ -297,6 +297,8 @@ const MONO_FONTS = {
   ap: { fam: '"Anonymous Pro", "Courier New", monospace', k: 1.08 }
 };
 const COND_FONT = '"Roboto Condensed", "Arial Narrow", sans-serif';
+const DATE_FONT = '"Barlow Condensed", "Roboto Condensed", "Arial Narrow", sans-serif'; // dòng ngày dùng font hẹp, vuông hơn (ảnh mẫu mới)
+const DATE_K = 1.08, WD_K = 1.08; // thứ trong ảnh mẫu lớn hơn ngày ~8% // cùng chiều cao chữ hoa với Roboto Condensed 48.6
 const TIME_FONTS = {
   bs: '"Big Shoulders Text", "Bebas Neue", Oswald, "Arial Narrow", sans-serif',
   bn: '"Bebas Neue", Oswald, "Arial Narrow", sans-serif',
@@ -341,7 +343,7 @@ function draw(){
     setShadow();
     const vec = $('timeFont').value === 'bs', vsc = 125*s/TIME_VEC_H;
     let tw; if(vec){ tw = measureTimeVec(time, vsc); } else { ctx.font = timeFont(150*s); tw = ctx.measureText(time).width; }
-    ctx.font = font(400, 48.6*s, COND_FONT);  const dw = Math.max(ctx.measureText(date).width, ctx.measureText(wd).width);
+    ctx.font = font(400, 48.6*s*DATE_K, DATE_FONT); const dw = Math.max(ctx.measureText(date).width, (ctx.font = font(400, 48.6*s*DATE_K*WD_K, DATE_FONT), ctx.measureText(wd).width));
     // địa điểm dài tự xuống dòng (ngưỡng đo từ ảnh mẫu: ~978px ở cỡ chuẩn)
     ctx.font = font(400, 48.6*s, COND_FONT);
     const maxLocW = 978*s, locLines = [], lh = 58*s;
@@ -371,9 +373,9 @@ function draw(){
     const lx = x0 + tw + gapBar;
     ctx.fillStyle = accent; ctx.fillRect(lx - 3*s + TUNE.barDX*s, timeBase - 128*s + TUNE.barDY*s, 6.5*s, 131*s);
     // ngày + thứ
-    ctx.fillStyle = fg; ctx.font = font(400, 48.6*s, COND_FONT);
-    ctx.fillText(date, lx + gapDate - 1*s, timeBase - 92*s);
-    ctx.fillText(wd, lx + gapDate - 1*s, timeBase - 1*s);
+    ctx.fillStyle = fg; ctx.font = font(400, 48.6*s*DATE_K, DATE_FONT);
+    ctx.fillText(date, lx + gapDate - 8*s, timeBase - 92*s);
+    ctx.font = font(400, 48.6*s*DATE_K*WD_K, DATE_FONT); ctx.fillText(wd, lx + gapDate - 8*s, timeBase - 1*s);
     // địa điểm
     ctx.font = font(400, 48.6*s, COND_FONT); locLines.forEach((l, i) => ctx.fillText(l, x0 - 2*s, firstBase + i*lh));
     if(noteTxt){
@@ -563,7 +565,7 @@ loadSettings();
 setNow();
 const VN_TEXT = 'ĂÂÊÔƠƯĐăâêôơưđÀÁẢÃẠẰẮẲẴẶẦẤẨẪẬÈÉẺẼẸỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌỒỐỔỖỘỜỚỞỠỢÙÚỦŨỤỪỨỬỮỰỲÝỶỸỴàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ';
 if(document.fonts){
-  const specs = ['300 40px "Roboto Condensed"','400 40px "Roboto Condensed"','600 40px "Roboto Condensed"','400 40px "Anonymous Pro"','400 40px "Courier Prime"','400 40px "PT Mono"','340 40px Roboto','400 40px Roboto','500 40px Roboto','330 100px Oswald','400 100px "Bebas Neue"'];
+  const specs = ['300 40px "Roboto Condensed"','400 40px "Roboto Condensed"','500 40px "Barlow Condensed"','600 40px "Roboto Condensed"','400 40px "Anonymous Pro"','400 40px "Courier Prime"','400 40px "PT Mono"','340 40px Roboto','400 40px Roboto','500 40px Roboto','330 100px Oswald','400 100px "Bebas Neue"'];
   Promise.all(specs.map(f => document.fonts.load(f, VN_TEXT + '0123456789')))
     .then(draw).catch(()=>{});
   document.fonts.addEventListener('loadingdone', () => draw());
