@@ -278,14 +278,14 @@ function drawTimeVec(txt, x, base, sc, styled){
   for(const ch of txt){ const g=TIME_VEC[ch];
     if(g){ const P = TIME_VEC_PATHS[ch] || (TIME_VEC_PATHS[ch]=new Path2D(g.d)); ctx.save(); ctx.translate(x, base); ctx.scale(sc, sc);
       if(styled){ // viền tối mảnh quanh số (nửa ngoài lộ ra, nửa trong bị phủ)
-        ctx.lineJoin = 'round'; ctx.lineWidth = 4.2/sc; ctx.strokeStyle = 'rgba(48,38,32,.85)'; ctx.stroke(P); }
+        ctx.lineJoin = 'round'; ctx.lineWidth = 3.4/sc; ctx.strokeStyle = 'rgba(48,38,32,.85)'; ctx.stroke(P); }
       ctx.fill(P);
       if(styled){ // sọc sóng xiên màu xanh nhạt bên trong số (như Timemark mới)
         ctx.save(); ctx.clip(P); ctx.shadowColor = 'transparent'; ctx.rotate(-0.5);
-        ctx.strokeStyle = 'rgba(80,150,152,.55)'; ctx.lineWidth = 1.5/sc; ctx.lineCap = 'round';
-        const sp = 7.6/sc, amp = 1.3/sc, wl = 19/sc;
+        ctx.strokeStyle = 'rgba(70,140,146,.62)'; ctx.lineWidth = 1.15/sc; ctx.lineCap = 'round';
+        const sp = 5.6/sc, amp = 1.0/sc, wl = 15/sc;
         ctx.beginPath();
-        for(let k = -260; k <= 80; k++){ const y0 = k*sp; ctx.moveTo(-600/sc*sc, y0);
+        for(let k = -340; k <= 110; k++){ const y0 = k*sp; ctx.moveTo(-600/sc*sc, y0);
           for(let xx = -600; xx <= (g.a + 1200); xx += 24) ctx.lineTo(xx, y0 + amp*Math.sin(xx/wl*6.2832)); }
         ctx.stroke(); ctx.restore(); }
       ctx.restore(); }
