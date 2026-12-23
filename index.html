@@ -304,7 +304,7 @@ const MONO_FONTS = {
 const COND_FONT = '"Roboto Condensed", "Arial Narrow", sans-serif';
 const LOC_PX = 48.9; // cỡ chữ địa điểm (đo từ ảnh mẫu)
 const DATE_FONT = '"Barlow Condensed", "Roboto Condensed", "Arial Narrow", sans-serif'; // dòng ngày dùng font hẹp, vuông hơn (ảnh mẫu mới)
-const DATE_K = 1.08, WD_K = 1.08; // thứ trong ảnh mẫu lớn hơn ngày ~8% // cùng chiều cao chữ hoa với Roboto Condensed 48.6
+const DATE_K = 1.08, WD_K = 1.0, WD_LS = 4.1; // thứ: cùng cỡ ngày, đậm 500, giãn chữ ~2px (theo ảnh mẫu) // cùng chiều cao chữ hoa với Roboto Condensed 48.6
 const TIME_FONTS = {
   bs: '"Big Shoulders Text", "Bebas Neue", Oswald, "Arial Narrow", sans-serif',
   bn: '"Bebas Neue", Oswald, "Arial Narrow", sans-serif',
@@ -349,7 +349,7 @@ function draw(){
     setShadow();
     const vec = $('timeFont').value === 'bs', vsc = 125*s/TIME_VEC_H;
     let tw; if(vec){ tw = measureTimeVec(time, vsc, s); } else { ctx.font = timeFont(150*s); tw = ctx.measureText(time).width; }
-    ctx.font = font(400, 48.6*s*DATE_K, DATE_FONT); const dw = Math.max(ctx.measureText(date).width, (ctx.font = font(400, 48.6*s*DATE_K*WD_K, DATE_FONT), ctx.measureText(wd).width));
+    ctx.font = font(400, 48.6*s*DATE_K, DATE_FONT); const dw = Math.max(ctx.measureText(date).width, (ctx.font = font(400, 48.6*s*DATE_K*WD_K, DATE_FONT), ctx.letterSpacing = WD_LS*s + 'px', ctx.measureText(wd).width + (ctx.letterSpacing = '0px', 0)));
     // địa điểm dài tự xuống dòng (ngưỡng đo từ ảnh mẫu: ~978px ở cỡ chuẩn)
     ctx.font = font(400, LOC_PX*s, COND_FONT);
     const maxLocW = 984*s, locLines = [], lh = 58*s;
@@ -380,8 +380,8 @@ function draw(){
     ctx.fillStyle = accent; ctx.fillRect(lx - 3*s + TUNE.barDX*s, timeBase - 128*s + TUNE.barDY*s, 6.5*s, 131*s);
     // ngày + thứ
     ctx.fillStyle = fg; ctx.font = font(400, 48.6*s*DATE_K, DATE_FONT);
-    ctx.fillText(date, lx + gapDate - 3.8*s, timeBase - 92*s);
-    ctx.font = font(400, 48.6*s*DATE_K*WD_K, DATE_FONT); ctx.fillText(wd, lx + gapDate - 3.8*s, timeBase - 1*s);
+    ctx.fillText(date, lx + gapDate - 3.8*s, timeBase - 93.4*s);
+    ctx.font = font(400, 48.6*s*DATE_K*WD_K, DATE_FONT); ctx.letterSpacing = WD_LS*s + 'px'; ctx.fillText(wd, lx + gapDate - 10.6*s, timeBase - 3*s); ctx.letterSpacing = '0px';
     // địa điểm
     ctx.font = font(400, LOC_PX*s, COND_FONT); locLines.forEach((l, i) => ctx.fillText(l, x0 - 2*s, firstBase + i*lh - 1.5*s));
     if(noteTxt){
