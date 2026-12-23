@@ -298,7 +298,7 @@ const MONO_FONTS = {
 };
 const COND_FONT = '"Roboto Condensed", "Arial Narrow", sans-serif';
 const DATE_FONT = '"Barlow Condensed", "Roboto Condensed", "Arial Narrow", sans-serif'; // dòng ngày dùng font hẹp, vuông hơn (ảnh mẫu mới)
-const DATE_K = 1.08; // cùng chiều cao chữ hoa với Roboto Condensed 48.6
+const DATE_K = 1.08, WD_K = 1.08; // thứ trong ảnh mẫu lớn hơn ngày ~8% // cùng chiều cao chữ hoa với Roboto Condensed 48.6
 const TIME_FONTS = {
   bs: '"Big Shoulders Text", "Bebas Neue", Oswald, "Arial Narrow", sans-serif',
   bn: '"Bebas Neue", Oswald, "Arial Narrow", sans-serif',
@@ -343,7 +343,7 @@ function draw(){
     setShadow();
     const vec = $('timeFont').value === 'bs', vsc = 125*s/TIME_VEC_H;
     let tw; if(vec){ tw = measureTimeVec(time, vsc); } else { ctx.font = timeFont(150*s); tw = ctx.measureText(time).width; }
-    ctx.font = font(400, 48.6*s*DATE_K, DATE_FONT); const dw = Math.max(ctx.measureText(date).width, ctx.measureText(wd).width);
+    ctx.font = font(400, 48.6*s*DATE_K, DATE_FONT); const dw = Math.max(ctx.measureText(date).width, (ctx.font = font(400, 48.6*s*DATE_K*WD_K, DATE_FONT), ctx.measureText(wd).width));
     // địa điểm dài tự xuống dòng (ngưỡng đo từ ảnh mẫu: ~978px ở cỡ chuẩn)
     ctx.font = font(400, 48.6*s, COND_FONT);
     const maxLocW = 978*s, locLines = [], lh = 58*s;
@@ -375,7 +375,7 @@ function draw(){
     // ngày + thứ
     ctx.fillStyle = fg; ctx.font = font(400, 48.6*s*DATE_K, DATE_FONT);
     ctx.fillText(date, lx + gapDate - 8*s, timeBase - 92*s);
-    ctx.fillText(wd, lx + gapDate - 8*s, timeBase - 1*s);
+    ctx.font = font(400, 48.6*s*DATE_K*WD_K, DATE_FONT); ctx.fillText(wd, lx + gapDate - 8*s, timeBase - 1*s);
     // địa điểm
     ctx.font = font(400, 48.6*s, COND_FONT); locLines.forEach((l, i) => ctx.fillText(l, x0 - 2*s, firstBase + i*lh));
     if(noteTxt){
