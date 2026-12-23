@@ -289,7 +289,7 @@ function draw(){
       const fs = 32*s, iconW = 22*s;
       const lsOf = it => (it.mono ? -0.5 : it.icon ? 0 : 0.4) * s;
       const gapOf = (a, b) => ((a.icon || b.icon) ? 10 : 16) * s;
-      const fontOf = it => it.mono ? font(400, fs*MONO_FONTS[$('codeFont').value].k, MONO_FONTS[$('codeFont').value].fam) : font(300, fs*(36.4/32), COND_FONT);
+      const fontOf = it => it.mono ? font(400, fs*MONO_FONTS[$('codeFont').value].k, MONO_FONTS[$('codeFont').value].fam) : font(400, fs*(36.4/32), COND_FONT);
       let total = 0;
       seq.forEach(it => { if(it.icon) it.w = iconW; else { ctx.font = fontOf(it); ctx.letterSpacing = lsOf(it) + 'px'; it.w = ctx.measureText(it.t).width; ctx.letterSpacing = '0px'; } total += it.w; });
       for(let i = 1; i < seq.length; i++) total += gapOf(seq[i-1], seq[i]);
