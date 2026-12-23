@@ -338,8 +338,8 @@ function drawGlyphs(ctx, txt, x, base, hpx, s, A, thick, sx=1){ const k=hpx/1000
   x += (g?g.a:500)*k*kx + (A&&A.adv&&(A.adv[ch]??A.def)||0)*s; } return x; }
 function widthGlyphs(txt,hpx,s,A,sx=1){ const k=hpx/1000; let w=0; for(const ch of txt){ const g=G[ch]; w+=(g?g.a:500)*k*gsx(sx,ch)+(A&&A.adv&&(A.adv[ch]??A.def)||0)*s; } return w; }
 
-const DATE_ADJ = {adv:{" ":0.2,",":2.08,"0":3.91,"1":-4.82,"2":-0.31,"3":0.32,"6":0.0,"8":-2.66,"9":0.81,"T":-0.18,"g":-0.36,"h":1.35,"n":0.74,"á":1.62}, lb:{" ":0.0,",":-1.66,"0":0.02,"1":2.58,"2":0.26,"3":0.03,"6":0.45,"8":-0.97,"9":-0.26,"T":-0.64,"g":1.11,"h":-1.53,"n":0.88,"á":-0.28}, first:{"1":-6.6}};
-const DATE_H = 38, DATE_X = -1.65, DATE_BASE = 37, WD_H = 34, WD_SX = {c:1.12, l:1.32, sy:1.16}, WD_X = -1.94, WD_BASE = 126, WD_T = 96;
+const DATE_ADJ = {adv:{" ":0.2,",":2.08,"0":1.6,"1":-3.2,"2":-0.31,"3":0.32,"6":0.0,"8":-2.66,"9":0.81,"T":-0.18,"g":-0.36,"h":1.35,"n":0.74,"á":1.62}, lb:{" ":0.0,",":-1.66,"0":0.02,"1":2.58,"2":0.26,"3":0.03,"6":0.45,"8":-0.97,"9":-0.26,"T":-0.64,"g":1.11,"h":-1.53,"n":0.88,"á":-0.28}, first:{"1":-6.6}};
+const DATE_T = 104, DATE_H = 38, DATE_X = -1.65, DATE_BASE = 37, WD_H = 34, WD_SX = {c:1.12, l:1.32, sy:1.16}, WD_X = -1.94, WD_BASE = 126, WD_T = 108;
 const WD_ADJ = {def:0, adv:{"B":4.24,"C":-0.13,"S":2.22,"T":-2.71,"a":1.3,"h":1.6,"n":-0.13,"t":-0.01,"u":1.08,"y":1.13,"á":2.22,"ư":-2.24,"ả":1.73,"ậ":-0.13,"ủ":-0.13,"ứ":1.88}, lb:{}};
 function advAdj(txt, s, A){ let w=0; for(const ch of txt) w += ctx.measureText(ch).width + (A.adv[ch] ?? A.def ?? 0)*s; return w; }
 function drawAdj(txt, x, y, s, A){ for(const ch of txt){ ctx.fillText(ch, x + (A.lb[ch]||0)*s, y); x += ctx.measureText(ch).width + (A.adv[ch] ?? A.def ?? 0)*s; } }
@@ -454,7 +454,7 @@ function draw(){
     if(drawFont){
       const barTop = timeBase - 128*s + TUNE.barDY*s;
       ctx.strokeStyle = fg;
-      drawGlyphs(ctx, date, lx + gapDate + DATE_X*s, barTop + DATE_BASE*s, DATE_H*s, s, DATE_ADJ, 88);
+      drawGlyphs(ctx, date, lx + gapDate + DATE_X*s, barTop + DATE_BASE*s, DATE_H*s, s, DATE_ADJ, DATE_T);
       drawGlyphs(ctx, wd, lx + gapDate + WD_X*s, barTop + WD_BASE*s, WD_H*s, s, WD_ADJ, WD_T, WD_SX);
     } else {
       ctx.fillText(date, lx + gapDate - 4.6*s, timeBase - 93.4*s);
