@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@200..700&family=Roboto:wght@100..900&family=Anonymous+Pro&family=Courier+Prime&family=PT+Mono&family=Bebas+Neue&family=Barlow+Condensed:wght@400;500&family=Roboto+Condensed:wght@100..900&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#14161a; --panel:#1e2127; --line:#2e333b; --text:#e8eaed; --muted:#9aa0a8; --accent:#ff9f1c; }
+  :root { --bg:#14161a; --panel:#1e2127; --line:#2e333b; --text:#e8eaed; --muted:#9aa0a8; --accent:#fac335; }
   :root[data-theme=light] { --bg:#eef0f3; --panel:#ffffff; --line:#d5d9df; --text:#1b1e23; --muted:#5f6670; }
   :root[data-theme=light] input[type=text], :root[data-theme=light] input[type=time], :root[data-theme=light] input[type=date], :root[data-theme=light] select { background:#f6f7f9; }
   :root[data-theme=light] button { background:#e6e9ee; } :root[data-theme=light] button:hover { background:#dadee5; }
@@ -134,7 +134,7 @@
     <label>Dịch dọc: <span id="oyV">0</span></label>
     <input type="range" id="oy" min="-500" max="500" value="0">
     <div class="row" style="margin-top:8px; align-items:end">
-      <div><label>Màu nhấn</label><input type="color" id="accent" value="#ff9f1c"></div>
+      <div><label>Màu nhấn</label><input type="color" id="accent" value="#fac335"></div>
       <div><label>Màu chữ</label><input type="color" id="fg" value="#ffffff"></div>
     </div>
     <label>Độ mờ watermark: <span id="opV">100</span>%</label>
@@ -170,7 +170,7 @@ const cv = $('cv'), ctx = cv.getContext('2d');
 let img = null, fileName = 'watermark';
 const WEEK = ['Chủ Nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
 const MAX_SIDE = 4500;
-/*TUNE*/const TUNE = {"barDX":-3.0,"barDY":-2.0,"logoDX":0.0,"logoDY":1.0,"sideDX":0.0,"sideDY":0.0,"textDX":0.0,"textDY":1.0};/*ENDTUNE*/ // chỉnh tinh vị trí (đơn vị s)
+/*TUNE*/const TUNE = {"barDX":-3.0,"barDY":-2.0,"logoDX":-2.0,"logoDY":1.0,"sideDX":0.0,"sideDY":0.0,"textDX":0.0,"textDY":1.0};/*ENDTUNE*/ // chỉnh tinh vị trí (đơn vị s)
 
 function nfc(id){ return $(id).value.normalize('NFC'); }
 function pad(n){ return String(n).padStart(2,'0'); }
