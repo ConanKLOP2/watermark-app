@@ -91,6 +91,8 @@
       <option value="cp">Courier Prime</option>
       <option value="ap">Anonymous Pro</option>
     </select>
+    <label>Kiểu chữ ngày / thứ</label>
+    <select id="dateStyle"><option value="draw">Vẽ lại (nét đơn, giống Timemark)</option><option value="font">Font Barlow Condensed</option></select>
     <label>Hướng chữ dọc</label>
     <select id="sideDir">
       <option value="auto">Tự động (như Timemark: từ dưới lên)</option>
@@ -277,12 +279,66 @@ const TIME_VEC_PATHS = {};
 const TIME_ADJ = {d0:1.51, gap:2.66,
   adv:{"0":1.99,"1":-0.21,"2":1.06,"3":-1.27,"4":4.39,"5":-1.79,"6":-0.72,"7":5.38,"8":-3.79,"9":0.21,":":-0.58},
   lb:{"0":0.34,"1":-1.23,"2":1.39,"3":0.25,"4":0.16,"5":-2.54,"6":1.15,"7":1.96,"8":-2.57,"9":0.71,":":0.36}};
-// Dòng ngày vẽ từng ký tự để chỉnh bước tiến/dịch mực theo ảnh mẫu (px ở cỡ chuẩn s=1)
-const DATE_ADJ = {adv:{" ":1.5,",":0.97,"0":-1.17,"1":-1.15,"2":-1.43,"3":-1.11,"6":0.0,"8":-2.12,"9":1.6,"T":1.54,"g":1.04,"h":1.8,"n":1.28,"á":1.4}, lb:{" ":0.0,",":0.19,"0":0.45,"1":2.2,"2":0.18,"3":0.25,"6":-0.57,"8":-1.03,"9":-0.11,"T":-2.05,"g":0.24,"h":-0.26,"n":0.11,"á":0.4}};
-const WD_ADJ = {def:0.9, adv:{}, lb:{}};
+// Font ngày/thứ tự vẽ lại (nét đơn kiểu DIN hẹp), đơn vị glyph: chiều cao số = 1000
+// Font nét đơn (kiểu DIN hẹp) tự vẽ. Đơn vị: chiều cao số = 1000, gốc trên-trái, y xuống; đường tâm nét. T = độ dày nét.
+
+const ARCH = (x0,x1,top,mid)=>`M${x0} ${mid} C${x0} ${top+40} ${x0+70} ${top} ${(x0+x1)/2} ${top} C${x1-70} ${top} ${x1} ${top+40} ${x1} ${mid}`;
+const BOWL = 'M60 650 A160 305 0 1 1 380 650 A160 305 0 1 1 60 650 Z';
+const U_BODY = 'M60 345 L60 760 C60 900 130 956 220 956 C310 956 380 900 380 760 L380 345 M380 345 L380 956';
+const ACUTE = (cx)=>`M${cx-20} 240 L${cx+90} 70`;
+const HOOK = (cx)=>`M${cx-40} 110 C${cx+20} 70 ${cx+70} 120 ${cx+20} 170 C${cx} 190 ${cx} 200 ${cx+10} 230`;
+const CIRC = (cx)=>`M${cx-80} 220 L${cx} 100 L${cx+80} 220`;
+const BREVE = (cx)=>`M${cx-80} 90 C${cx-60} 230 ${cx+60} 230 ${cx+80} 90`;
+const HORN = 'M380 380 C420 380 440 340 445 280';
+const G = {
+ ' ': {a:260,d:''},
+ ',': {a:230,d:'M120 900 L70 1070'},
+ '0': {a:534,d:'M44 200 A156 156 0 0 1 356 200 L356 800 A156 156 0 0 1 44 800 Z'},
+ '1': {a:534,d:'M290 44 L290 956 M290 44 L110 200'},
+ '2': {a:534,d:'M44 250 A156 206 0 0 1 356 250 C356 480 44 700 44 956 L356 956'},
+ '3': {a:534,d:'M50 250 C50 110 120 44 200 44 C280 44 350 100 350 240 C350 380 280 470 170 470 M170 470 C290 470 356 560 356 730 C356 880 290 956 200 956 C110 956 44 890 44 740'},
+ '4': {a:534,d:'M290 956 L290 44 L44 690 L356 690'},
+ '5': {a:534,d:'M340 44 L90 44 L60 470 C120 430 180 420 220 420 C310 420 356 520 356 690 C356 880 290 956 200 956 C110 956 44 890 44 800'},
+ '6': {a:534,d:'M330 110 C300 60 260 44 200 44 C110 44 44 140 44 340 L44 750 C44 890 110 956 200 956 C290 956 356 890 356 750 C356 620 290 540 200 540 C110 540 44 610 44 720'},
+ '7': {a:534,d:'M44 44 L356 44 L170 956'},
+ '8': {a:534,d:'M200 44 C110 44 60 100 60 250 C60 380 120 480 200 480 C280 480 340 380 340 250 C340 100 290 44 200 44 Z M200 480 C100 480 44 560 44 720 C44 880 110 956 200 956 C290 956 356 880 356 720 C356 560 300 480 200 480 Z'},
+ '9': {a:534,rot:true,d:'M330 110 C300 60 260 44 200 44 C110 44 44 140 44 340 L44 750 C44 890 110 956 200 956 C290 956 356 890 356 750 C356 620 290 540 200 540 C110 540 44 610 44 720'},
+ 'T': {a:700,d:'M0 44 L555 44 M277 44 L277 956'},
+ 'h': {a:560,d:'M60 44 L60 956 M60 520 C60 400 140 345 230 345 C330 345 380 400 380 520 L380 956'},
+ 'n': {a:560,d:'M60 345 L60 956 M60 520 C60 400 140 345 230 345 C330 345 380 400 380 520 L380 956'},
+ 'a': {a:560,d:BOWL+' M380 345 L380 956'},
+ 'á': {a:560,d:BOWL+' M380 345 L380 956 '+ACUTE(220)},
+ 'ả': {a:560,d:BOWL+' M380 345 L380 956 '+HOOK(220)},
+ 'ă': {a:560,d:BOWL+' M380 345 L380 956 '+BREVE(220)},
+ 'ậ': {a:560,d:BOWL+' M380 345 L380 956 '+CIRC(220)+' M220 1070 L220 1110'},
+ 'g': {a:560,d:BOWL+' M380 345 L380 1120 C380 1210 320 1250 220 1250 C150 1250 100 1225 60 1190'},
+ 'u': {a:560,d:U_BODY},
+ 'ư': {a:560,d:U_BODY+' '+HORN},
+ 'ứ': {a:560,d:U_BODY+' '+HORN+' '+ACUTE(220)},
+ 'ủ': {a:560,d:U_BODY+' '+HOOK(220)},
+ 'i': {a:200,d:'M60 345 L60 956 M60 120 L60 210'},
+ 't': {a:300,d:'M150 130 L150 880 C150 940 190 956 270 956 M50 345 L270 345'},
+ 'm': {a:740,d:'M60 345 L60 956 M60 520 C60 400 100 345 160 345 C230 345 260 400 260 520 L260 956 M260 520 C260 400 300 345 360 345 C430 345 460 400 460 520 L460 956'.replace(/460 956/,'460 956')},
+ 'y': {a:450,d:'M40 345 L200 850 M360 345 L200 850 L110 1150'},
+ 'B': {a:500,d:'M60 44 L60 956 M60 44 L230 44 C320 44 350 120 350 240 C350 360 320 480 230 480 L60 480 M60 480 L250 480 C340 480 372 580 372 720 C372 880 330 956 250 956 L60 956'},
+ 'H': {a:540,d:'M60 44 L60 956 M370 44 L370 956 M60 500 L370 500'},
+ 'N': {a:540,d:'M60 956 L60 44 L370 956 L370 44'},
+ 'S': {a:470,d:'M340 160 C340 80 290 44 200 44 C110 44 60 100 60 190 C60 340 340 360 340 790 C340 900 290 956 200 956 C100 956 60 900 60 820'},
+ 'C': {a:490,d:'M340 150 C340 80 280 44 200 44 C110 44 60 130 60 300 L60 700 C60 870 110 956 200 956 C280 956 340 920 340 850'},
+};
+function glyphPath(ch){ const g=G[ch]; if(!g||!g.d) return null; if(!g._p) g._p=new Path2D(g.d); return g._p; }
+// vẽ chuỗi: x,baseline px; hpx = chiều cao số (px); extra = {adv:{ch:px_s},lb:{},def, s}
+function drawGlyphs(ctx, txt, x, base, hpx, s, A, thick, sx=1){ const k=hpx/1000; for(const ch of txt){ const g=G[ch]; const p=glyphPath(ch);
+  if(p){ ctx.save(); ctx.translate(x+(A&&A.lb&&A.lb[ch]||0)*s, base-hpx); ctx.scale(k*sx,k); if(g.rot){ ctx.translate(200,500); ctx.rotate(Math.PI); ctx.translate(-200,-500); }
+    ctx.lineWidth=thick||88; ctx.lineCap='butt'; ctx.lineJoin='miter'; ctx.miterLimit=4; ctx.stroke(p); ctx.restore(); }
+  x += (g?g.a:500)*k*sx + (A&&A.adv&&(A.adv[ch]??A.def)||0)*s; } return x; }
+function widthGlyphs(txt,hpx,s,A,sx=1){ const k=hpx/1000; let w=0; for(const ch of txt){ const g=G[ch]; w+=(g?g.a:500)*k*sx+(A&&A.adv&&(A.adv[ch]??A.def)||0)*s; } return w; }
+
+const DATE_ADJ = {adv:{" ":0.2,",":2.08,"0":1.0,"1":-2.95,"2":-0.31,"3":-0.52,"6":0.0,"8":-1.7,"9":1.72,"T":-0.18,"g":-0.36,"h":1.35,"n":0.74,"á":1.62}, lb:{" ":0.0,",":-1.66,"0":0.02,"1":2.58,"2":0.26,"3":0.03,"6":0.45,"8":-0.97,"9":-0.26,"T":-0.64,"g":1.11,"h":-1.53,"n":0.88,"á":-0.28}};
+const DATE_H = 38, DATE_X = -3.8, DATE_BASE = 37, WD_H = 34, WD_SX = 1.27, WD_X = -2.1, WD_BASE = 126, WD_T = 112;
+const WD_ADJ = {def:0, adv:{}, lb:{}};
 function advAdj(txt, s, A){ let w=0; for(const ch of txt) w += ctx.measureText(ch).width + (A.adv[ch] ?? A.def ?? 0)*s; return w; }
 function drawAdj(txt, x, y, s, A){ for(const ch of txt){ ctx.fillText(ch, x + (A.lb[ch]||0)*s, y); x += ctx.measureText(ch).width + (A.adv[ch] ?? A.def ?? 0)*s; } }
-const dateAdv = (txt, s) => advAdj(txt, s, DATE_ADJ), drawDate = (txt, x, y, s) => drawAdj(txt, x, y, s, DATE_ADJ);
 const adjAdv = (ch, s) => (TIME_ADJ.adv[ch]||0)*s, adjLb = (ch, s) => (TIME_ADJ.lb[ch]||0)*s;
 function measureTimeVec(txt, sc, s){ let w=0; for(const ch of txt){ const g=TIME_VEC[ch]; w += (g?g.a:500)*sc + adjAdv(ch, s); } return w; }
 function drawTimeVec(txt, x, base, sc, styled, s){
@@ -356,7 +412,9 @@ function draw(){
     setShadow();
     const vec = $('timeFont').value === 'bs', vsc = 125*s/TIME_VEC_H;
     let tw; if(vec){ tw = measureTimeVec(time, vsc, s); } else { ctx.font = timeFont(150*s); tw = ctx.measureText(time).width; }
-    ctx.font = font(400, 48.6*s*DATE_K, DATE_FONT); const dw = Math.max(dateAdv(date, s), (ctx.font = font(400, 48.6*s*DATE_K*WD_K, DATE_FONT), advAdj(wd, s, WD_ADJ)));
+    const drawFont = $('dateStyle').value === 'draw';
+    ctx.font = font(400, 48.6*s*DATE_K, DATE_FONT);
+    const dw = drawFont ? Math.max(widthGlyphs(date, DATE_H*s, s, DATE_ADJ), widthGlyphs(wd, WD_H*s, s, WD_ADJ, WD_SX)) : Math.max(ctx.measureText(date).width, ctx.measureText(wd).width);
     // địa điểm dài tự xuống dòng (ngưỡng đo từ ảnh mẫu: ~978px ở cỡ chuẩn)
     ctx.font = font(400, LOC_PX*s, COND_FONT);
     const maxLocW = W*(H > W ? 0.66 : 0.495), locLines = [], lh = 58*s;
@@ -387,8 +445,15 @@ function draw(){
     ctx.fillStyle = accent; ctx.fillRect(lx - 3*s + TUNE.barDX*s, timeBase - 128*s + TUNE.barDY*s, 6.5*s, 131*s);
     // ngày + thứ
     ctx.fillStyle = fg; ctx.font = font(400, 48.6*s*DATE_K, DATE_FONT);
-    drawDate(date, lx + gapDate - 4.64*s, timeBase - 93.4*s, s);
-    ctx.font = font(400, 48.6*s*DATE_K*WD_K, DATE_FONT); drawAdj(wd, lx + gapDate - 3.7*s, timeBase - 3*s, s, WD_ADJ);
+    if(drawFont){
+      const barTop = timeBase - 128*s + TUNE.barDY*s;
+      ctx.strokeStyle = fg;
+      drawGlyphs(ctx, date, lx + gapDate + DATE_X*s, barTop + DATE_BASE*s, DATE_H*s, s, DATE_ADJ, 88);
+      drawGlyphs(ctx, wd, lx + gapDate + WD_X*s, barTop + WD_BASE*s, WD_H*s, s, WD_ADJ, WD_T, WD_SX);
+    } else {
+      ctx.fillText(date, lx + gapDate - 4.6*s, timeBase - 93.4*s);
+      ctx.fillText(wd, lx + gapDate - 3.7*s, timeBase - 3*s);
+    }
     // địa điểm
     ctx.font = font(400, LOC_PX*s, COND_FONT); locLines.forEach((l, i) => ctx.fillText(l, x0 - 2*s, firstBase + i*lh - 1.5*s));
     if(noteTxt){
@@ -474,7 +539,7 @@ function draw(){
 
 /* ---- Sự kiện ---- */
 ['time','location','code','verified','brand1','brand2','slogan','pos','scale','ox','oy','accent','fg',
- 'showTime','showSide','showLogo','shadow','weekday','sideDir','sideOrder','sideY','timeFont','timeW','note','codeFont','coords','fmt','q','useExif','op','keepExif','stripGps','timeStyle','maxDim'].forEach(id => $(id).addEventListener('input', () => {
+ 'showTime','showSide','showLogo','shadow','weekday','sideDir','sideOrder','sideY','timeFont','timeW','note','codeFont','coords','fmt','q','useExif','op','keepExif','stripGps','timeStyle','maxDim','dateStyle'].forEach(id => $(id).addEventListener('input', () => {
   $('sideYV').textContent = $('sideY').value; $('timeWV').textContent = $('timeW').value; $('qV').textContent = $('q').value; $('opV').textContent = $('op').value;
   $('scaleV').textContent = $('scale').value; $('oxV').textContent = $('ox').value; $('oyV').textContent = $('oy').value;
   draw();
@@ -562,7 +627,7 @@ $('downloadAll').onclick = async () => {
 };
 
 /* ---- Lưu cài đặt (localStorage) ---- */
-const PERSIST = ['location','code','verified','brand1','brand2','slogan','pos','scale','ox','oy','accent','fg','showTime','showSide','showLogo','shadow','sideDir','sideOrder','timeFont','timeW','codeFont','fmt','q','useExif','note','op','keepExif','stripGps','timeStyle','maxDim'];
+const PERSIST = ['location','code','verified','brand1','brand2','slogan','pos','scale','ox','oy','accent','fg','showTime','showSide','showLogo','shadow','sideDir','sideOrder','timeFont','timeW','codeFont','fmt','q','useExif','note','op','keepExif','stripGps','timeStyle','maxDim','dateStyle'];
 const LS_KEY = 'watermark-app:settings:v1';
 function saveSettings(){ try{ const o = {}; PERSIST.forEach(id => { const e = $(id); o[id] = e.type === 'checkbox' ? e.checked : e.value; }); localStorage.setItem(LS_KEY, JSON.stringify(o)); }catch(e){} }
 function loadSettings(){ try{ const o = JSON.parse(localStorage.getItem(LS_KEY) || '{}'); PERSIST.forEach(id => { if(!(id in o)) return; const e = $(id); if(e.type === 'checkbox') e.checked = !!o[id]; else e.value = o[id]; }); }catch(e){}
