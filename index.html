@@ -279,7 +279,7 @@ const TIME_ADJ = {d0:1.51, gap:2.66,
   lb:{"0":0.34,"1":-1.23,"2":1.39,"3":0.25,"4":0.16,"5":-2.54,"6":1.15,"7":1.96,"8":-2.57,"9":0.71,":":0.36}};
 // Dòng ngày vẽ từng ký tự để chỉnh bước tiến/dịch mực theo ảnh mẫu (px ở cỡ chuẩn s=1)
 const DATE_ADJ = {adv:{" ":1.5,",":0.97,"0":-1.17,"1":-1.15,"2":-1.43,"3":-1.11,"6":0.0,"8":-2.12,"9":1.6,"T":1.54,"g":1.04,"h":1.8,"n":1.28,"á":1.4}, lb:{" ":0.0,",":0.19,"0":0.45,"1":2.2,"2":0.18,"3":0.25,"6":-0.57,"8":-1.03,"9":-0.11,"T":-2.05,"g":0.24,"h":-0.26,"n":0.11,"á":0.4}};
-const WD_ADJ = {def:4.1, adv:{}, lb:{}};
+const WD_ADJ = {def:0.9, adv:{}, lb:{}};
 function advAdj(txt, s, A){ let w=0; for(const ch of txt) w += ctx.measureText(ch).width + (A.adv[ch] ?? A.def ?? 0)*s; return w; }
 function drawAdj(txt, x, y, s, A){ for(const ch of txt){ ctx.fillText(ch, x + (A.lb[ch]||0)*s, y); x += ctx.measureText(ch).width + (A.adv[ch] ?? A.def ?? 0)*s; } }
 const dateAdv = (txt, s) => advAdj(txt, s, DATE_ADJ), drawDate = (txt, x, y, s) => drawAdj(txt, x, y, s, DATE_ADJ);
@@ -311,7 +311,7 @@ const MONO_FONTS = {
 const COND_FONT = '"Roboto Condensed", "Arial Narrow", sans-serif';
 const LOC_PX = 48.9; // cỡ chữ địa điểm (đo từ ảnh mẫu)
 const DATE_FONT = '"Barlow Condensed", "Roboto Condensed", "Arial Narrow", sans-serif'; // dòng ngày dùng font hẹp, vuông hơn (ảnh mẫu mới)
-const DATE_K = 1.08, WD_K = 1.0; // thứ: cùng cỡ ngày, đậm 500, giãn chữ ~2px (theo ảnh mẫu) // cùng chiều cao chữ hoa với Roboto Condensed 48.6
+const DATE_K = 1.08, WD_K = 1.07; // thứ: cùng cỡ ngày, đậm 500, giãn chữ ~2px (theo ảnh mẫu) // cùng chiều cao chữ hoa với Roboto Condensed 48.6
 const TIME_FONTS = {
   bs: '"Big Shoulders Text", "Bebas Neue", Oswald, "Arial Narrow", sans-serif',
   bn: '"Bebas Neue", Oswald, "Arial Narrow", sans-serif',
@@ -388,7 +388,7 @@ function draw(){
     // ngày + thứ
     ctx.fillStyle = fg; ctx.font = font(400, 48.6*s*DATE_K, DATE_FONT);
     drawDate(date, lx + gapDate - 4.64*s, timeBase - 93.4*s, s);
-    ctx.font = font(400, 48.6*s*DATE_K*WD_K, DATE_FONT); drawAdj(wd, lx + gapDate - 10.6*s, timeBase - 3*s, s, WD_ADJ);
+    ctx.font = font(400, 48.6*s*DATE_K*WD_K, DATE_FONT); drawAdj(wd, lx + gapDate - 3.7*s, timeBase - 3*s, s, WD_ADJ);
     // địa điểm
     ctx.font = font(400, LOC_PX*s, COND_FONT); locLines.forEach((l, i) => ctx.fillText(l, x0 - 2*s, firstBase + i*lh - 1.5*s));
     if(noteTxt){
