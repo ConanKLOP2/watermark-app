@@ -168,7 +168,7 @@ const cv = $('cv'), ctx = cv.getContext('2d');
 let img = null, fileName = 'watermark';
 const WEEK = ['Chủ Nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
 const MAX_SIDE = 4500;
-/*TUNE*/const TUNE = {"barDX":-4.0,"barDY":-3.0,"logoDX":-1.0,"logoDY":3.0,"sideDX":0.0,"sideDY":0.0,"textDX":0.0,"textDY":1.0};/*ENDTUNE*/ // chỉnh tinh (đơn vị s) do công cụ wmfit tự khớp ảnh mẫu
+/*TUNE*/const TUNE = {"barDX":-4.0,"barDY":-3.0,"logoDX":-1.0,"logoDY":3.0,"sideDX":0.0,"sideDY":0.0,"textDX":0.0,"textDY":1.0};/*ENDTUNE*/ // chỉnh tinh vị trí (đơn vị s)
 
 function nfc(id){ return $(id).value.normalize('NFC'); }
 function pad(n){ return String(n).padStart(2,'0'); }
