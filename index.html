@@ -138,6 +138,7 @@ const cv = $('cv'), ctx = cv.getContext('2d');
 let img = null, fileName = 'watermark';
 const WEEK = ['Chủ Nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
 const MAX_SIDE = 4500;
+/*TUNE*/const TUNE = {"barDX":-4.0,"barDY":-3.0,"logoDX":-1.0,"logoDY":3.0,"sideDX":0.0,"sideDY":0.0,"textDX":0.0,"textDY":1.0};/*ENDTUNE*/ // chỉnh tinh (đơn vị s) do công cụ wmfit tự khớp ảnh mẫu
 
 function nfc(id){ return $(id).value.normalize('NFC'); }
 function pad(n){ return String(n).padStart(2,'0'); }
@@ -238,11 +239,11 @@ function draw(){
     const gapBar = 39*s, gapDate = 33*Math.pow(s,1.3);
     const blockW = Math.max(tw + gapBar + gapDate + dw, lw);
     const top = $('pos').value[0] === 't', right = $('pos').value[1] === 'r';
-    const x0 = (right ? W - mx - blockW : mx) + ox;
+    const x0 = (right ? W - mx - blockW : mx) + ox + TUNE.textDX*s;
     const noteTxt = nfc('note').trim();
     // dưới: xếp từ đáy lên (không ghi chú: địa điểm cách đáy 55; có ghi chú: 164). Trên: xếp từ đỉnh xuống
     // locBase = dòng địa điểm cuối; dòng đầu = locBase - extra
-    const firstBase = top ? my + 125*s + 85*s + oy : H - (noteTxt ? 171 : 55)*s + oy - extra;
+    const firstBase = top ? my + 125*s + 85*s + oy : H - (noteTxt ? 171 : 55)*s + oy - extra + TUNE.textDY*s;
     const locBase = firstBase + extra;
     const timeBase = firstBase - 85*s;
 
@@ -250,7 +251,7 @@ function draw(){
     if(vec){ drawTimeVec(time, x0 + 1*s, timeBase, vsc); } else { ctx.font = timeFont(150*s); ctx.fillText(time, x0, timeBase); }
     // vạch chia
     const lx = x0 + tw + gapBar;
-    ctx.fillStyle = accent; ctx.fillRect(lx - 3*s, timeBase - 128*s, 6.5*s, 131*s);
+    ctx.fillStyle = accent; ctx.fillRect(lx - 3*s + TUNE.barDX*s, timeBase - 128*s + TUNE.barDY*s, 6.5*s, 131*s);
     // ngày + thứ
     ctx.fillStyle = fg; ctx.font = font(400, 48.6*s, COND_FONT);
     ctx.fillText(date, lx + gapDate - 1*s, timeBase - 92*s);
@@ -295,7 +296,7 @@ function draw(){
       for(let i = 1; i < seq.length; i++) total += gapOf(seq[i-1], seq[i]);
       ctx.save();
       const edge = 9.5*s, th = 24*s;
-      ctx.translate(dir === 'up' ? W - edge : W - edge - th, H * $('sideY').value / 100);
+      ctx.translate((dir === 'up' ? W - edge : W - edge - th) + TUNE.sideDX*s, H * $('sideY').value / 100 + TUNE.sideDY*s);
       ctx.rotate(dir === 'up' ? -Math.PI/2 : Math.PI/2);
       ctx.textAlign = 'left';
       ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.strokeStyle = 'rgba(255,255,255,.9)';
@@ -325,7 +326,7 @@ function draw(){
     ctx.textAlign = 'left';
     ctx.font = font(600, 51*s, COND_FONT);
     const w1 = ctx.measureText(b1).width, w2 = ctx.measureText(b2).width;
-    const rx = W - 23*s, by = H - 65*s;
+    const rx = W - 23*s + TUNE.logoDX*s, by = H - 65*s + TUNE.logoDY*s;
     ctx.fillStyle = accent; ctx.fillText(b1, rx - w1 - w2, by);
     ctx.fillStyle = '#fff';  ctx.fillText(b2, rx - w2, by);
     if(sl){
