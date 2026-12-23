@@ -183,9 +183,9 @@ function setNow(){
   updateWeekday(); requestDraw();
 }
 function updateWeekday(){
-  const v = $('date').value; if(!v) return;
-  const [y,m,d] = v.split('-').map(Number);
-  $('weekday').value = WEEK[new Date(y,m-1,d).getDay()];
+  const v = $('date').value; if(!v){ $('weekday').value = ''; return; }
+  const [y,m,d] = v.split('-').map(Number), dt = new Date(2000,m-1,d); dt.setFullYear(y);
+  $('weekday').value = WEEK[dt.getDay()];
 }
 function dateText(){
   const v = $('date').value; if(!v) return '';
@@ -208,7 +208,7 @@ function parseExif(buf){
       const str = (o, n) => { let s=''; for(let i=0;i<n;i++){ const c=dv.getUint8(t0+o+i); if(!c) break; s+=String.fromCharCode(c); } return s; };
       const rat = o => { const d = u32(o+4); return d ? u32(o)/d : 0; };
       const ifd = (o, fn) => { const n = u16(o); for(let i=0;i<n;i++){ const e = o+2+i*12, tag = u16(e), type = u16(e+2), cnt = u32(e+4);
-        const sz = ({1:1,2:1,3:2,4:4,5:8})[type]*cnt, vo = sz > 4 ? u32(e+8) : e+8; fn(tag, type, cnt, vo, e+8); } };
+        const sz = ({1:1,2:1,3:2,4:4,5:8,7:1,9:4,10:8,12:8})[type]*cnt, vo = sz > 4 ? u32(e+8) : e+8; fn(tag, type, cnt, vo, e+8); } };
       try{
         let exifOff = 0, gpsOff = 0;
         ifd(u32(4), (tag, type, cnt, vo, ve) => { if(tag===0x8769) exifOff = u32(ve); else if(tag===0x8825) gpsOff = u32(ve); else if(tag===0x0112) out.orient = u16(ve); else if(tag===0x0132 && !out.dt) out.dt = str(vo, cnt); });
@@ -235,7 +235,7 @@ function renderQueue(){
 }
 $('queue').addEventListener('click', ev => {
   const x = ev.target.dataset.x, i = ev.target.closest('.qi')?.dataset.i;
-  if(x !== undefined){ queue.splice(+x, 1); if(cur >= queue.length) cur = queue.length - 1; if(cur < 0){ img = null; draw(); } else selectEntry(cur); renderQueue(); }
+  if(x !== undefined){ queue.splice(+x, 1); if(+x < cur) cur--; if(cur >= queue.length) cur = queue.length - 1; if(cur < 0){ img = null; shownQ = null; draw(); } else selectEntry(cur); renderQueue(); }
   else if(i !== undefined) selectEntry(+i);
 });
 function loadHtmlImage(file){
@@ -257,11 +257,12 @@ function applyExif(q){
   }
   $('exifHint').textContent = ex.dt || ex.gps ? 'EXIF: ' + [ex.dt && 'giờ chụp', ex.gps && 'GPS'].filter(Boolean).join(', ') + (got.length ? ' → đã điền' : '') : 'Ảnh không có EXIF giờ/GPS (dùng giá trị đang nhập).';
 }
+let shownQ = null; // mục đang hiển thị trên canvas (dùng để ghép đúng EXIF khi xuất)
 async function selectEntry(i){
   cur = i; const q = queue[i]; renderQueue();
   let im; try{ ({im} = await prepare(q)); }catch(e){ alert(e.message); return; }
-  if(cur !== i) return;
-  fileName = q.file.name.replace(/\.[^.]+$/,''); img = im;
+  if(cur !== i || queue[i] !== q) return;
+  shownQ = q; fileName = q.file.name.replace(/\.[^.]+$/,''); img = im;
   window.__autoSideY = true;
   $('sideY').value = (img.naturalHeight > img.naturalWidth) ? 43.7 : 41.6; $('sideYV').textContent = $('sideY').value;
   applyExif(q); requestDraw();
@@ -581,23 +582,26 @@ function patchExif(raw, stripGps){
       if(tag === 0x0112) s16(e+8, 1);
       if(tag === 0x8825 && stripGps){
         const gOff = g32(e+8), gn = g16(gOff);
-        for(let k=0;k<gn;k++){ const ge = gOff+2+k*12, type = g16(ge+2), cnt = g32(ge+4), sz = ({1:1,2:1,3:2,4:4,5:8})[type]*cnt;
+        for(let k=0;k<gn;k++){ const ge = gOff+2+k*12, type = g16(ge+2), cnt = g32(ge+4), sz = ({1:1,2:1,3:2,4:4,5:8,7:1,9:4,10:8,12:8})[type]*cnt;
           if(sz > 4){ const vo = g32(ge+8); for(let b=0;b<sz;b++) dv.setUint8(t0+vo+b, 0); } }
         for(let b=0;b<2+gn*12+4;b++) dv.setUint8(t0+gOff+b, 0);
         s16(e, 0xEA1C); // tag không dùng -> trỏ GPS bị vô hiệu
       } }
-  }catch(e){}
+  }catch(e){ if(stripGps) return null; } // không xoá được GPS -> không ghép EXIF
   return seg;
 }
 async function withExif(blob, q){
   if(!$('keepExif').checked || $('fmt').value !== 'jpeg' || !q || !q.exif || !q.exif.raw) return blob;
   const src = new Uint8Array(await blob.slice(0, 8).arrayBuffer()), seg = patchExif(q.exif.raw, $('stripGps').checked);
+  if(!seg) return blob;
   let at = 2; if(src[2] === 0xFF && src[3] === 0xE0) at = 4 + ((src[4] << 8) | src[5]); // sau JFIF nếu có
   return new Blob([blob.slice(0, at), seg, blob.slice(at)], { type: 'image/jpeg' });
 }
-const toBlob = async q => withExif(await new Promise(r => cv.toBlob(r, MIME(), $('q').value / 100)), q === undefined ? queue[cur] : q);
+const toBlob = async q => { if(rafId){ cancelAnimationFrame(rafId); rafId = 0; draw(); } // vẽ nốt khung đang chờ
+  return withExif(await new Promise(r => cv.toBlob(r, MIME(), $('q').value / 100)), q === undefined ? shownQ : q); };
+const extOf = b => ({'image/jpeg':'.jpg','image/webp':'.webp'})[b.type] || '.png'; // theo dữ liệu thật (Safari không mã hoá WebP)
 function save(blob, name){ const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 30000); }
-$('download').onclick = async () => save(await toBlob(), fileName + '_watermark' + EXT());
+$('download').onclick = async () => { try{ const b = await toBlob(); if(!b) throw new Error('Không xuất được ảnh'); save(b, fileName + '_watermark' + extOf(b)); }catch(e){ alert('Lỗi: ' + e.message); } };
 $('copy').onclick = async () => {
   try{ const png = await new Promise(r => cv.toBlob(r, 'image/png')); await navigator.clipboard.write([new ClipboardItem({'image/png': png})]); $('copy').textContent = '✓ Đã chép'; }
   catch(e){ $('copy').textContent = '✗ Trình duyệt chặn'; }
@@ -624,19 +628,20 @@ function makeZip(files){ // files: [{name, blob, size, crc}]
 $('downloadAll').onclick = async () => {
   const btn = $('downloadAll'), old = btn.textContent, keep = cur, used = new Set(), files = [];
   btn.disabled = true;
+  const snap = ['time','date','coords'].map(id => $(id).value), restore = () => { ['time','date','coords'].forEach((id,k) => $(id).value = snap[k]); updateWeekday(); };
   try{
     for(let i = 0; i < queue.length; i++){
       btn.textContent = `Đang xử lý ${i+1}/${queue.length}…`;
-      const {q, im} = await prepare(queue[i], false); img = im; applyExif(q);
+      const {q, im} = await prepare(queue[i], false); img = im; restore(); applyExif(q);
       $('sideY').value = (img.naturalHeight > img.naturalWidth) ? 43.7 : 41.6;
       draw();
-      let base = q.file.name.replace(/\.[^.]+$/,'') + '_watermark', n = base, k = 1; while(used.has(n)) n = base + '_' + (++k); used.add(n);
-      const blob = await toBlob(q); files.push({ name: n + EXT(), blob, size: blob.size, crc: crc32(new Uint8Array(await blob.arrayBuffer())) });
+      let base = q.file.name.replace(/\.[^.]+$/,'').replace(/[\\/:*?"<>|]/g,'_') + '_watermark', n = base, k = 1; while(used.has(n.toLowerCase())) n = base + '_' + (++k); used.add(n.toLowerCase());
+      const blob = await toBlob(q); if(!blob) throw new Error('Không xuất được ảnh'); files.push({ name: n + extOf(blob), blob, size: blob.size, crc: crc32(new Uint8Array(await blob.arrayBuffer())) });
     }
     save(makeZip(files), 'watermark_' + files.length + '_anh.zip');
   } catch(e){ alert('Lỗi: ' + e.message); }
-  img = null; btn.textContent = old; btn.disabled = queue.length < 2;
-  if(keep >= 0) selectEntry(keep);
+  restore(); img = null; btn.textContent = old; btn.disabled = queue.length < 2;
+  if(keep >= 0 && queue[keep]) selectEntry(keep); else { shownQ = null; requestDraw(); }
 };
 
 /* ---- Lưu cài đặt (localStorage) ---- */
