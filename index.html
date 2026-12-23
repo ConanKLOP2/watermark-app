@@ -151,6 +151,8 @@
       <div><label>Định dạng</label><select id="fmt"><option value="png">PNG</option><option value="jpeg">JPEG</option><option value="webp">WebP</option></select></div>
       <div><label>Chất lượng JPEG/WebP: <span id="qV">92</span>%</label><input type="range" id="q" min="50" max="100" value="92"></div>
     </div>
+    <label>Cạnh dài tối đa khi xuất (thu nhỏ ảnh)</label>
+    <select id="maxDim"><option value="0">Giữ nguyên (tối đa 4500px)</option><option value="3000">3000 px</option><option value="2000">2000 px</option><option value="1500">1500 px</option><option value="1000">1000 px</option></select>
     <div class="check"><input type="checkbox" id="keepExif"><span>Giữ EXIF gốc trong JPEG (giờ chụp, máy ảnh…)</span></div>
     <div class="check"><input type="checkbox" id="stripGps" checked><span>Xoá GPS khỏi EXIF khi giữ (riêng tư)</span></div>
     <div class="btns"><button id="copy">📋 Sao chép</button><button id="reset">↺ Đặt lại cài đặt</button></div>
@@ -307,7 +309,8 @@ function timeFont(px){ const k = $('timeFont').value; return font(k === 'bn' ? 4
 function draw(){
   let W, H;
   if(img){
-    const k = Math.min(1, MAX_SIDE/Math.max(img.naturalWidth, img.naturalHeight));
+    const lim = Math.min(MAX_SIDE, +$('maxDim').value || MAX_SIDE);
+    const k = Math.min(1, lim/Math.max(img.naturalWidth, img.naturalHeight));
     W = Math.round(img.naturalWidth*k); H = Math.round(img.naturalHeight*k);
   } else { W = 2000; H = 1400; }
   cv.width = W; cv.height = H;
@@ -456,7 +459,7 @@ function draw(){
 
 /* ---- Sự kiện ---- */
 ['time','location','code','verified','brand1','brand2','slogan','pos','scale','ox','oy','accent','fg',
- 'showTime','showSide','showLogo','shadow','weekday','sideDir','sideOrder','sideY','timeFont','timeW','note','codeFont','coords','fmt','q','useExif','op','keepExif','stripGps','timeStyle'].forEach(id => $(id).addEventListener('input', () => {
+ 'showTime','showSide','showLogo','shadow','weekday','sideDir','sideOrder','sideY','timeFont','timeW','note','codeFont','coords','fmt','q','useExif','op','keepExif','stripGps','timeStyle','maxDim'].forEach(id => $(id).addEventListener('input', () => {
   $('sideYV').textContent = $('sideY').value; $('timeWV').textContent = $('timeW').value; $('qV').textContent = $('q').value; $('opV').textContent = $('op').value;
   $('scaleV').textContent = $('scale').value; $('oxV').textContent = $('ox').value; $('oyV').textContent = $('oy').value;
   draw();
@@ -544,7 +547,7 @@ $('downloadAll').onclick = async () => {
 };
 
 /* ---- Lưu cài đặt (localStorage) ---- */
-const PERSIST = ['location','code','verified','brand1','brand2','slogan','pos','scale','ox','oy','accent','fg','showTime','showSide','showLogo','shadow','sideDir','sideOrder','timeFont','timeW','codeFont','fmt','q','useExif','note','op','keepExif','stripGps','timeStyle'];
+const PERSIST = ['location','code','verified','brand1','brand2','slogan','pos','scale','ox','oy','accent','fg','showTime','showSide','showLogo','shadow','sideDir','sideOrder','timeFont','timeW','codeFont','fmt','q','useExif','note','op','keepExif','stripGps','timeStyle','maxDim'];
 const LS_KEY = 'watermark-app:settings:v1';
 function saveSettings(){ try{ const o = {}; PERSIST.forEach(id => { const e = $(id); o[id] = e.type === 'checkbox' ? e.checked : e.value; }); localStorage.setItem(LS_KEY, JSON.stringify(o)); }catch(e){} }
 function loadSettings(){ try{ const o = JSON.parse(localStorage.getItem(LS_KEY) || '{}'); PERSIST.forEach(id => { if(!(id in o)) return; const e = $(id); if(e.type === 'checkbox') e.checked = !!o[id]; else e.value = o[id]; }); }catch(e){}
