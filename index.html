@@ -259,7 +259,7 @@ function applyExif(q){
   }
   $('exifHint').textContent = ex.dt || ex.gps ? 'EXIF: ' + [ex.dt && 'giờ chụp', ex.gps && 'GPS'].filter(Boolean).join(', ') + (got.length ? ' → đã điền' : '') : 'Ảnh không có EXIF giờ/GPS (dùng giá trị đang nhập).';
 }
-const sideYFor = im => im.naturalHeight > im.naturalWidth ? (im.naturalWidth <= 960 ? 43.5 : 43.7) : 41.6; // % chiều cao (đo từ ảnh mẫu)
+const sideYFor = im => (im.naturalHeight > im.naturalWidth ? (im.naturalWidth <= 960 ? 43.5 : 43.7) : 41.6) + ($('dateFmt').value === 'compact' ? 0.6 : 0); // % chiều cao (đo từ ảnh mẫu)
 let shownQ = null; // mục đang hiển thị trên canvas (dùng để ghép đúng EXIF khi xuất)
 async function selectEntry(i){
   cur = i; const q = queue[i]; renderQueue();
@@ -566,6 +566,7 @@ const NO_REDRAW = new Set(['fmt','q','keepExif','stripGps']);
 }));
 // bản Timemark khác (ngày kiểu "12,2026", chữ to hơn ~14%, sát đáy hơn): chọn kiểu ngày sẽ đặt sẵn tỉ lệ/độ lệch theo ảnh mẫu
 $('dateFmt').addEventListener('change', () => { const c = $('dateFmt').value === 'compact';
+  if(img) $('sideY').value = sideYFor(img); $('sideYV').textContent = $('sideY').value;
   $('scale').value = c ? 116 : 100; $('ox').value = c ? -12 : 0; $('oy').value = c ? 12 : 0; $('scale').dispatchEvent(new Event('input')); });
 $('date').addEventListener('input', () => { updateWeekday(); requestDraw(); });
 $('now').onclick = setNow;
