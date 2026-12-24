@@ -65,6 +65,8 @@
     <div style="margin-top:8px"><button id="now">Dùng giờ hiện tại</button></div>
     <label>Thứ (tự động theo ngày, có thể sửa)</label>
     <input type="text" id="weekday">
+    <label>Kiểu ngày</label>
+    <select id="dateFmt"><option value="std">19 Tháng 12, 2026</option><option value="compact">19 Tháng 12,2026 (bản Timemark khác)</option></select>
     <label>Ghi chú (để trống nếu không dùng)</label>
     <input type="text" id="note" placeholder="VD: ĐẠI LÝ DŨNG ĐÁ">
     <label>Địa điểm</label>
@@ -190,7 +192,7 @@ function updateWeekday(){
 function dateText(){
   const v = $('date').value; if(!v) return '';
   const [y,m,d] = v.split('-').map(Number);
-  return `${d} Tháng ${m}, ${y}`;
+  return `${d} Tháng ${m},${$('dateFmt').value === 'compact' ? '' : ' '}${y}`;
 }
 
 /* ---- EXIF (JPEG): giờ chụp, GPS ---- */
@@ -257,6 +259,7 @@ function applyExif(q){
   }
   $('exifHint').textContent = ex.dt || ex.gps ? 'EXIF: ' + [ex.dt && 'giờ chụp', ex.gps && 'GPS'].filter(Boolean).join(', ') + (got.length ? ' → đã điền' : '') : 'Ảnh không có EXIF giờ/GPS (dùng giá trị đang nhập).';
 }
+const sideYFor = im => im.naturalHeight > im.naturalWidth ? (im.naturalWidth <= 960 ? 43.5 : 43.7) : 41.6; // % chiều cao (đo từ ảnh mẫu)
 let shownQ = null; // mục đang hiển thị trên canvas (dùng để ghép đúng EXIF khi xuất)
 async function selectEntry(i){
   cur = i; const q = queue[i]; renderQueue();
@@ -264,7 +267,7 @@ async function selectEntry(i){
   if(cur !== i || queue[i] !== q) return;
   shownQ = q; fileName = q.file.name.replace(/\.[^.]+$/,''); img = im;
   window.__autoSideY = true;
-  $('sideY').value = (img.naturalHeight > img.naturalWidth) ? 43.7 : 41.6; $('sideYV').textContent = $('sideY').value;
+  $('sideY').value = sideYFor(img); $('sideYV').textContent = $('sideY').value;
   applyExif(q); requestDraw();
 }
 function loadFiles(files){
@@ -334,7 +337,7 @@ function glyphPath(ch){ const g=G[ch]; if(!g||!g.d) return null; if(!g._p) g._p=
 const LOWY = 'aáảăậgnuưứủmyi', LOWX = 'aáảăậgnuưứủmyihtT'.replace('T','');
 // sx: số (kéo ngang chung) hoặc {c: chữ hoa/số, l: chữ thường, sy: kéo dọc chữ thường x-height}
 function gsx(sx, ch){ return typeof sx === 'number' ? sx : (LOWX.includes(ch) ? sx.l : sx.c); }
-const SPX = (ch, pv, s) => (ch === ' ' && pv === '1') ? 2.4*s : 0; // khoảng trắng sau chữ số '1' (nét hẹp) cần rộng hơn
+const SPX = (ch, pv, s) => (ch === ' ' && pv === '1') ? 9*s : 0; // khoảng trắng sau chữ số '1' (nét hẹp) cần rộng hơn
 function drawGlyphs(ctx, txt, x, base, hpx, s, A, thick, sx=1){ const k=hpx/1000; let gi=0, pv=''; for(const ch of txt){ const g=G[ch]; const p=glyphPath(ch); const kx=gsx(sx,ch); const fst = (gi++ === 0 && A && A.first && A.first[ch]) || 0;
   if(p){ ctx.save(); ctx.translate(x+((A&&A.lb&&A.lb[ch]||0)+fst)*s, base-hpx); ctx.scale(k*kx,k); if(g.rot){ ctx.translate(200,500); ctx.rotate(Math.PI); ctx.translate(-200,-500); }
     if(typeof sx !== 'number' && LOWY.includes(ch)){ ctx.translate(0,1000); ctx.scale(1, sx.sy); ctx.translate(0,-1000); }
@@ -556,11 +559,14 @@ function draw(){
 /* ---- Sự kiện ---- */
 const NO_REDRAW = new Set(['fmt','q','keepExif','stripGps']);
 ['time','location','code','verified','brand1','brand2','slogan','pos','scale','ox','oy','accent','fg',
- 'showTime','showSide','showLogo','shadow','weekday','sideDir','sideOrder','sideY','timeFont','timeW','note','codeFont','coords','fmt','q','useExif','op','keepExif','stripGps','timeStyle','maxDim','dateStyle'].forEach(id => $(id).addEventListener('input', () => {
+ 'showTime','showSide','showLogo','shadow','weekday','sideDir','sideOrder','sideY','timeFont','timeW','note','codeFont','coords','fmt','q','useExif','op','keepExif','stripGps','timeStyle','maxDim','dateStyle','dateFmt'].forEach(id => $(id).addEventListener('input', () => {
   $('sideYV').textContent = $('sideY').value; $('timeWV').textContent = $('timeW').value; $('qV').textContent = $('q').value; $('opV').textContent = $('op').value;
   $('scaleV').textContent = $('scale').value; $('oxV').textContent = $('ox').value; $('oyV').textContent = $('oy').value;
   if(!NO_REDRAW.has(id)) requestDraw(); // fmt/q/keepExif/stripGps chỉ ảnh hưởng lúc xuất
 }));
+// bản Timemark khác (ngày kiểu "12,2026", chữ to hơn ~14%, sát đáy hơn): chọn kiểu ngày sẽ đặt sẵn tỉ lệ/độ lệch theo ảnh mẫu
+$('dateFmt').addEventListener('change', () => { const c = $('dateFmt').value === 'compact';
+  $('scale').value = c ? 116 : 100; $('ox').value = c ? -12 : 0; $('oy').value = c ? 12 : 0; $('scale').dispatchEvent(new Event('input')); });
 $('date').addEventListener('input', () => { updateWeekday(); requestDraw(); });
 $('now').onclick = setNow;
 
@@ -636,7 +642,7 @@ $('downloadAll').onclick = async () => {
     for(let i = 0; i < queue.length; i++){
       btn.textContent = `Đang xử lý ${i+1}/${queue.length}…`;
       const {q, im} = await prepare(queue[i], false); img = im; restore(); applyExif(q);
-      $('sideY').value = (img.naturalHeight > img.naturalWidth) ? 43.7 : 41.6;
+      $('sideY').value = sideYFor(img);
       draw();
       let base = q.file.name.replace(/\.[^.]+$/,'').replace(/[\\/:*?"<>|]/g,'_') + '_watermark', n = base, k = 1; while(used.has(n.toLowerCase())) n = base + '_' + (++k); used.add(n.toLowerCase());
       const blob = await toBlob(q); if(!blob) throw new Error('Không xuất được ảnh'); files.push({ name: n + extOf(blob), blob, size: blob.size, crc: crc32(new Uint8Array(await blob.arrayBuffer())) });
@@ -648,7 +654,7 @@ $('downloadAll').onclick = async () => {
 };
 
 /* ---- Lưu cài đặt (localStorage) ---- */
-const PERSIST = ['location','code','verified','brand1','brand2','slogan','pos','scale','ox','oy','accent','fg','showTime','showSide','showLogo','shadow','sideDir','sideOrder','timeFont','timeW','codeFont','fmt','q','useExif','note','op','keepExif','stripGps','timeStyle','maxDim','dateStyle'];
+const PERSIST = ['location','code','verified','brand1','brand2','slogan','pos','scale','ox','oy','accent','fg','showTime','showSide','showLogo','shadow','sideDir','sideOrder','timeFont','timeW','codeFont','fmt','q','useExif','note','op','keepExif','stripGps','timeStyle','maxDim','dateStyle','dateFmt'];
 const LS_KEY = 'watermark-app:settings:v1';
 function saveSettings(){ try{ const o = {}; PERSIST.forEach(id => { const e = $(id); o[id] = e.type === 'checkbox' ? e.checked : e.value; }); localStorage.setItem(LS_KEY, JSON.stringify(o)); }catch(e){} }
 function loadSettings(){ try{ const o = JSON.parse(localStorage.getItem(LS_KEY) || '{}'); PERSIST.forEach(id => { if(!(id in o)) return; const e = $(id); if(e.type === 'checkbox') e.checked = !!o[id]; else e.value = o[id]; }); }catch(e){}
