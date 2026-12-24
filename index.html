@@ -394,7 +394,7 @@ function drawTimeVec(txt, x, base, sc, styled, s){
   for(const ch of txt){ const g=TIME_VEC[ch];
     if(g){ const P = TIME_VEC_PATHS[ch] || (TIME_VEC_PATHS[ch]=new Path2D(g.d)); ctx.save(); ctx.translate(x + adjLb(ch, s), base); ctx.scale(sc, sc);
       if(styled){ // viền tối mảnh quanh số (nửa ngoài lộ ra, nửa trong bị phủ)
-        ctx.lineJoin = 'round'; ctx.lineWidth = 3.4/sc; ctx.strokeStyle = 'rgba(48,38,32,.85)'; ctx.stroke(P); }
+        ctx.lineJoin = 'round'; ctx.lineWidth = 3.4/sc; ctx.strokeStyle = 'rgba(48,38,32,.55)'; ctx.stroke(P); }
       if(styled && ctx.fillStyle === '#ffffff') ctx.fillStyle = '#f7fbfa'; // số giờ ảnh mẫu hơi ngả xanh (≈240,248,245)
       ctx.fill(P);
       if(styled){ // sọc sóng xiên màu xanh nhạt bên trong số (như Timemark mới)
