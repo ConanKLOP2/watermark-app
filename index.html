@@ -172,7 +172,7 @@ const cv = $('cv'), ctx = cv.getContext('2d');
 let img = null, fileName = 'watermark';
 const WEEK = ['Chủ nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
 const MAX_SIDE = 4500;
-/*TUNE*/const TUNE = {"barDX":-3.0,"barDY":-2.0,"logoDX":1.4,"logoDY":-1.5,"sideDX":0.0,"sideDY":0.0,"textDX":0.0,"textDY":1.0};/*ENDTUNE*/ // chỉnh tinh vị trí (đơn vị s)
+/*TUNE*/const TUNE = {"barDX":-3.0,"barDY":-1.5,"logoDX":1.4,"logoDY":-1.5,"sideDX":0.0,"sideDY":0.0,"textDX":0.0,"textDY":1.4};/*ENDTUNE*/ // chỉnh tinh vị trí (đơn vị s)
 
 function nfc(id){ return $(id).value.normalize('NFC'); }
 function pad(n){ return String(n).padStart(2,'0'); }
@@ -343,8 +343,8 @@ function drawGlyphs(ctx, txt, x, base, hpx, s, A, thick, sx=1){ const k=hpx/1000
 function widthGlyphs(txt,hpx,s,A,sx=1){ const k=hpx/1000; let w=0, pv=''; for(const ch of txt){ const g=G[ch]; w+=(g?g.a:500)*k*gsx(sx,ch)+(A&&A.adv&&(A.adv[ch]??A.def)||0)*s+SPX(ch,pv,s); pv=ch; } return w; }
 
 const DATE_ADJ = {adv:{" ":0.2,",":2.08,"0":1.6,"1":-3.2,"2":-0.31,"3":0.32,"6":0.0,"8":-2.66,"9":0.81,"T":-0.18,"g":-0.36,"h":1.35,"n":0.74,"á":1.62}, lb:{" ":0.0,",":-1.66,"0":0.02,"1":2.58,"2":0.26,"3":0.03,"6":0.45,"8":-0.97,"9":-0.26,"T":-0.64,"g":1.11,"h":-1.53,"n":0.88,"á":-0.28}, first:{"1":-6.6}};
-const DATE_T = 104, DATE_H = 38, DATE_X = -1.65, DATE_BASE = 37, WD_H = 34, WD_SX = {c:1.12, l:1.32, sy:1.16}, WD_X = -1.94, WD_BASE = 126, WD_T = 108;
-const WD_ADJ = {def:-1.8, adv:{"B":2.44,"C":-1.93,"S":0.42,"T":-4.51,"a":-0.5,"h":-0.2,"n":-1.93,"t":-1.81,"u":-0.72,"y":-0.67,"á":0.42,"ư":-4.04,"ả":-0.07,"ậ":-1.93,"ủ":-1.93,"ứ":0.08}, lb:{}};
+const DATE_1X = -5, DATE_T = 104, DATE_H = 38, DATE_X = -1.65, DATE_BASE = 37, WD_H = 34, WD_SX = {c:1.12, l:1.32, sy:1.16}, WD_X = -1.94, WD_BASE = 126, WD_T = 108;
+const WD_ADJ = {def:0, adv:{"B":4.24,"C":-0.13,"S":2.22,"T":-2.71,"a":1.3,"h":1.6,"n":-0.13,"t":-0.01,"u":1.08,"y":1.13,"á":2.22,"ư":-2.24,"ả":1.73,"ậ":-0.13,"ủ":-0.13,"ứ":1.88}, lb:{}};
 function advAdj(txt, s, A){ let w=0; for(const ch of txt) w += ctx.measureText(ch).width + (A.adv[ch] ?? A.def ?? 0)*s; return w; }
 function drawAdj(txt, x, y, s, A){ for(const ch of txt){ ctx.fillText(ch, x + (A.lb[ch]||0)*s, y); x += ctx.measureText(ch).width + (A.adv[ch] ?? A.def ?? 0)*s; } }
 const adjAdv = (ch, s) => (TIME_ADJ.adv[ch]||0)*s, adjLb = (ch, s) => (TIME_ADJ.lb[ch]||0)*s;
@@ -443,7 +443,7 @@ function draw(){
     const coordTxt = nfc('coords').trim(); if(coordTxt) locLines.push(coordTxt);
     const lw = Math.max(...locLines.map(l => ctx.measureText(l).width));
     const extra = (locLines.length - 1) * lh;
-    const gapBar = (39 + (vec ? TIME_ADJ.gap : 0))*s, gapDate = 33*s;
+    const gapBar = (37 + (vec ? TIME_ADJ.gap : 0))*s, gapDate = 33*s;
     const blockW = Math.max(tw + gapBar + gapDate + dw, lw);
     const top = $('pos').value[0] === 't', right = $('pos').value[1] === 'r';
     const x0 = (right ? W - mx - blockW : mx) + ox + TUNE.textDX*s;
@@ -455,7 +455,7 @@ function draw(){
     const timeBase = firstBase - 85*s + 1.2*s;
 
     ctx.fillStyle = fg;
-    if(vec){ drawTimeVec(time, x0 + (1 + TIME_ADJ.d0)*s, timeBase - 0.55*s, vsc, $('timeStyle').checked, s); } else { ctx.font = timeFont(150*s); ctx.fillText(time, x0, timeBase); }
+    if(vec){ drawTimeVec(time, x0 + (1 + TIME_ADJ.d0)*s, timeBase + 0.1*s, vsc, $('timeStyle').checked, s); } else { ctx.font = timeFont(150*s); ctx.fillText(time, x0, timeBase); }
     // vạch chia
     const lx = x0 + tw + gapBar;
     ctx.fillStyle = accent; ctx.fillRect(lx - 3*s + TUNE.barDX*s, timeBase - 128*s + TUNE.barDY*s, 6.5*s, 131*s);
@@ -464,8 +464,8 @@ function draw(){
     if(drawFont){
       const barTop = timeBase - 128*s + TUNE.barDY*s;
       ctx.strokeStyle = fg;
-      drawGlyphs(ctx, date, lx + gapDate + DATE_X*s, barTop + DATE_BASE*s, DATE_H*s, s, DATE_ADJ, DATE_T);
-      drawGlyphs(ctx, wd, lx + gapDate + WD_X*s, barTop + WD_BASE*s, WD_H*s, s, WD_ADJ, WD_T, WD_SX);
+      drawGlyphs(ctx, date, lx + gapDate + (DATE_X + (date[0] === '1' ? DATE_1X : 0))*s, barTop + DATE_BASE*s, DATE_H*s, s, DATE_ADJ, DATE_T);
+      drawGlyphs(ctx, wd, lx + gapDate + (WD_X + (wd[0] === 'C' ? 4.5 : 0))*s, barTop + WD_BASE*s, WD_H*s, s, WD_ADJ, WD_T, WD_SX);
     } else {
       ctx.fillText(date, lx + gapDate - 4.6*s, timeBase - 93.4*s);
       ctx.fillText(wd, lx + gapDate - 3.7*s, timeBase - 3*s);
